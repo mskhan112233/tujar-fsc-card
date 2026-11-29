@@ -585,10 +585,10 @@
     if (document.fonts && document.fonts.ready) {
       await document.fonts.ready;
       await Promise.all([
-        document.fonts.load('400 37.5px "Noto Sans Arabic"'),
-        document.fonts.load('500 27.1px "Noto Sans Arabic"'),
-        document.fonts.load('700 32.8px "Noto Sans Arabic"'),
-        document.fonts.load('700 38.2px "Noto Sans Arabic"'),
+        document.fonts.load('380 39px "YanbuCardFont"'),
+        document.fonts.load('450 25.5px "YanbuCardFont"'),
+        document.fonts.load('650 29.5px "YanbuCardFont"'),
+        document.fonts.load('700 38.5px "YanbuCardFont"'),
       ]);
     }
 
@@ -670,13 +670,12 @@
       const domScale = cardRect.width / W;
       const range = document.createRange();
 
-      function applyCanvasFont(fontWeight, fontSize, stretch) {
-        const wdth = stretch === '100%' ? '100' : '92';
+      function applyCanvasFont(fontWeight, fontSize, stretch, fontFamily) {
         canvas.style.fontStretch = stretch;
-        canvas.style.fontVariationSettings = `"wdth" ${wdth}`;
+        canvas.style.fontVariationSettings = 'normal';
         void getComputedStyle(canvas).fontStretch;
         ctx.font = '10px sans-serif';
-        ctx.font = `${fontWeight} ${fontSize}px "Noto Sans Arabic", Tahoma, Arial, sans-serif`;
+        ctx.font = `${fontWeight} ${fontSize}px ${fontFamily}`;
       }
 
       function drawDomText(el, opts) {
@@ -687,7 +686,7 @@
         const cs = getComputedStyle(el);
         const fontSize = parseFloat(cs.fontSize);
         const fontWeight = cs.fontWeight;
-        const stretch = opts.stretch || '92%';
+        const stretch = opts.stretch || '100%';
         const isLtr = opts.dir === 'ltr';
 
         range.selectNodeContents(el);
@@ -702,7 +701,7 @@
         ctx.fillStyle = cs.color || '#000000';
         ctx.direction = isLtr ? 'ltr' : 'rtl';
         ctx.textBaseline = 'alphabetic';
-        applyCanvasFont(fontWeight, fontSize, stretch);
+        applyCanvasFont(fontWeight, fontSize, stretch, cs.fontFamily);
 
         const m = ctx.measureText(text);
         const asc = m.fontBoundingBoxAscent || fontSize * 0.85;
@@ -742,11 +741,11 @@
       drawDomText(document.getElementById('cardTitle'), {
         align: 'center',
         dir: 'rtl',
-        stretch: '92%',
+        stretch: '100%',
       });
 
       cardEl.querySelectorAll('.detail-label').forEach((el) => {
-        drawDomText(el, { align: 'right', dir: 'rtl', stretch: '92%' });
+        drawDomText(el, { align: 'right', dir: 'rtl', stretch: '100%' });
       });
 
       cardEl.querySelectorAll('.detail-value').forEach((el) => {
@@ -754,12 +753,12 @@
         drawDomText(el, {
           align: 'right',
           dir: isLtr ? 'ltr' : 'rtl',
-          stretch: isLtr ? '100%' : '92%',
+          stretch: '100%',
         });
       });
 
       cardEl.querySelectorAll('.disclaimer p').forEach((el) => {
-        drawDomText(el, { align: 'right', dir: 'rtl', stretch: '92%' });
+        drawDomText(el, { align: 'right', dir: 'rtl', stretch: '100%' });
       });
 
       return await canvasToPngBytes(canvas);
