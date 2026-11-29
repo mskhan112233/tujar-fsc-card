@@ -554,122 +554,19 @@
     });
   }
 
-  // --- Pure-JS PNG & OOXML (.docx) Generator ---
-  const CRC_TABLE = (() => {
-    const tbl = new Uint32Array(256);
-    for (let i = 0; i < 256; i++) {
-      let c = i;
-      for (let k = 0; k < 8; k++) {
-        c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
-      }
-      tbl[i] = c >>> 0;
-    }
-    return tbl;
-  })();
-
-  function crc32(bytes) {
-    let crc = 0xffffffff;
-    for (let i = 0; i < bytes.length; i++) {
-      crc = CRC_TABLE[(crc ^ bytes[i]) & 0xff] ^ (crc >>> 8);
-    }
-    return (crc ^ 0xffffffff) >>> 0;
-  }
-
-  function buildZip(entries) {
-    const enc = new TextEncoder();
-    const localParts = [];
-    const centralParts = [];
-    let offset = 0;
-
-    const now = new Date();
-    const dosTime =
-      ((now.getHours() & 0x1f) << 11) |
-      ((now.getMinutes() & 0x3f) << 5) |
-      ((now.getSeconds() >> 1) & 0x1f);
-    const dosDate =
-      (((Math.max(1980, now.getFullYear()) - 1980) & 0x7f) << 9) |
-      (((now.getMonth() + 1) & 0xf) << 5) |
-      (now.getDate() & 0x1f);
-
-    for (const entry of entries) {
-      const nameBytes = enc.encode(entry.name);
-      const dataBytes =
-        typeof entry.data === 'string' ? enc.encode(entry.data) : entry.data;
-      const crc = crc32(dataBytes);
-      const size = dataBytes.length;
-
-      // Local File Header (30 bytes + name)
-      const lfh = new Uint8Array(30 + nameBytes.length);
-      const ldv = new DataView(lfh.buffer);
-      ldv.setUint32(0, 0x04034b50, true);
-      ldv.setUint16(4, 20, true);
-      ldv.setUint16(6, 0x0800, true); // UTF-8 filename flag
-      ldv.setUint16(8, 0, true); // STORE (uncompressed)
-      ldv.setUint16(10, dosTime, true);
-      ldv.setUint16(12, dosDate, true);
-      ldv.setUint32(14, crc, true);
-      ldv.setUint32(18, size, true);
-      ldv.setUint32(22, size, true);
-      ldv.setUint16(26, nameBytes.length, true);
-      ldv.setUint16(28, 0, true);
-      lfh.set(nameBytes, 30);
-
-      localParts.push(lfh, dataBytes);
-
-      // Central Directory Header (46 bytes + name)
-      const cdh = new Uint8Array(46 + nameBytes.length);
-      const cdv = new DataView(cdh.buffer);
-      cdv.setUint32(0, 0x02014b50, true);
-      cdv.setUint16(4, 20, true);
-      cdv.setUint16(6, 20, true);
-      cdv.setUint16(8, 0x0800, true);
-      cdv.setUint16(10, 0, true);
-      cdv.setUint16(12, dosTime, true);
-      cdv.setUint16(14, dosDate, true);
-      cdv.setUint32(16, crc, true);
-      cdv.setUint32(20, size, true);
-      cdv.setUint32(24, size, true);
-      cdv.setUint16(28, nameBytes.length, true);
-      cdv.setUint16(30, 0, true);
-      cdv.setUint16(32, 0, true);
-      cdv.setUint16(34, 0, true);
-      cdv.setUint16(36, 0, true);
-      cdv.setUint32(38, 0, true);
-      cdv.setUint32(42, offset, true);
-      cdh.set(nameBytes, 46);
-
-      centralParts.push(cdh);
-      offset += lfh.length + dataBytes.length;
-    }
-
-    const centralOffset = offset;
-    let centralSize = 0;
-    for (const p of centralParts) centralSize += p.length;
-
-    const eocd = new Uint8Array(22);
-    const edv = new DataView(eocd.buffer);
-    edv.setUint32(0, 0x06054b50, true);
-    edv.setUint16(4, 0, true);
-    edv.setUint16(6, 0, true);
-    edv.setUint16(8, entries.length, true);
-    edv.setUint16(10, entries.length, true);
-    edv.setUint32(12, centralSize, true);
-    edv.setUint32(16, centralOffset, true);
-    edv.setUint16(20, 0, true);
-
-    const totalLen = offset + centralSize + eocd.length;
-    const out = new Uint8Array(totalLen);
-    let pos = 0;
-    for (const p of localParts) {
-      out.set(p, pos);
-      pos += p.length;
-    }
-    for (const p of centralParts) {
-      out.set(p, pos);
-      pos += p.length;
-    }
-    out.set(eocd, pos);
-    return out;
+  // --- High-Resolution Original-Quality PNG Exporter ---
+  function roundedRectPath(ctx, x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.lineTo(x + w - r, y);
+    ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+    ctx.lineTo(x + w, y + h - r);
+    ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+    ctx.lineTo(x + r, y + h);
+    ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+    ctx.lineTo(x, y + r);
+    ctx.quadraticCurveTo(x, y, x + r, y);
+    ctx.closePath();
   }
 
   function canvasToPngBytes(canvas) {
@@ -684,420 +581,209 @@
     });
   }
 
-  function renderBackgroundPngBytes() {
+  async function renderCardPngBytes() {
+    if (document.fonts && document.fonts.ready) {
+      await document.fonts.ready;
+      await Promise.all([
+        document.fonts.load('400 37.5px "Noto Sans Arabic"'),
+        document.fonts.load('500 27.1px "Noto Sans Arabic"'),
+        document.fonts.load('700 32.8px "Noto Sans Arabic"'),
+        document.fonts.load('700 38.2px "Noto Sans Arabic"'),
+      ]);
+    }
+
     const scale = 2;
     const W = 1024;
     const H = 717;
     const canvas = document.createElement('canvas');
     canvas.width = W * scale;
     canvas.height = H * scale;
-    const ctx = canvas.getContext('2d');
-    ctx.scale(scale, scale);
+    canvas.style.position = 'fixed';
+    canvas.style.left = '-99999px';
+    canvas.style.top = '0';
+    canvas.style.visibility = 'hidden';
+    canvas.style.pointerEvents = 'none';
+    document.body.appendChild(canvas);
 
-    // Fill outer background white
-    ctx.fillStyle = '#ffffff';
-    ctx.fillRect(0, 0, W, H);
+    try {
+      const ctx = canvas.getContext('2d');
+      ctx.scale(scale, scale);
 
-    // Clip to inner rounded rectangle (border 8px centered at 4px -> inner radius ~68px)
-    function roundedRectPath(x, y, w, h, r) {
-      ctx.beginPath();
-      ctx.moveTo(x + r, y);
-      ctx.lineTo(x + w - r, y);
-      ctx.quadraticCurveTo(x + w, y, x + w, y + r);
-      ctx.lineTo(x + w, y + h - r);
-      ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
-      ctx.lineTo(x + r, y + h);
-      ctx.quadraticCurveTo(x, y + h, x, y + h - r);
-      ctx.lineTo(x, y + r);
-      ctx.quadraticCurveTo(x, y, x + r, y);
-      ctx.closePath();
-    }
+      // 1. Crisp white card canvas
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, W, H);
 
-    ctx.save();
-    roundedRectPath(4, 4, W - 8, H - 8, 68);
-    ctx.clip();
+      // 2. Clipped Yanbu Chamber vector watermark inside rounded card
+      ctx.save();
+      roundedRectPath(ctx, 4, 4, W - 8, H - 8, 68);
+      ctx.clip();
 
-    // Draw SVG watermark paths synchronously via Path2D (never taints canvas on file://)
-    const wmSvg = document.getElementById('watermarkSvg');
-    if (wmSvg) {
-      const paths = wmSvg.querySelectorAll('path');
-      paths.forEach((p) => {
-        const d = p.getAttribute('d');
-        if (!d) return;
-        const fill = p.getAttribute('fill') || '#000000';
-        const op = parseFloat(p.getAttribute('fill-opacity') || '1');
-        ctx.save();
-        ctx.globalAlpha = op;
-        ctx.fillStyle = fill;
-        ctx.fill(new Path2D(d), 'evenodd');
-        ctx.restore();
-      });
-    }
-    ctx.restore();
+      const wmSvg = document.getElementById('watermarkSvg');
+      if (wmSvg) {
+        wmSvg.querySelectorAll('path').forEach((p) => {
+          const d = p.getAttribute('d');
+          if (!d) return;
+          const fill = p.getAttribute('fill') || '#000000';
+          const op = parseFloat(p.getAttribute('fill-opacity') || '1');
+          ctx.save();
+          ctx.globalAlpha = op;
+          ctx.fillStyle = fill;
+          ctx.fill(new Path2D(d), 'evenodd');
+          ctx.restore();
+        });
+      }
+      ctx.restore();
 
-    // Draw outer 8px rounded black border
-    ctx.save();
-    ctx.strokeStyle = '#000000';
-    ctx.lineWidth = 8;
-    roundedRectPath(4, 4, W - 8, H - 8, 68);
-    ctx.stroke();
-    ctx.restore();
+      // 3. Outer 8px rounded black border
+      ctx.save();
+      ctx.strokeStyle = '#000000';
+      ctx.lineWidth = 8;
+      roundedRectPath(ctx, 4, 4, W - 8, H - 8, 68);
+      ctx.stroke();
+      ctx.restore();
 
-    return canvasToPngBytes(canvas);
-  }
-
-  function renderQrPngBytes(matrix) {
-    const n = matrix.length;
-    const modPx = 12;
-    const canvas = document.createElement('canvas');
-    canvas.width = n * modPx;
-    canvas.height = Math.round(n * modPx * (308 / 285));
-    const ctx = canvas.getContext('2d');
-    const modH = canvas.height / n;
-
-    ctx.fillStyle = '#ffffff';
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
-    ctx.fillStyle = '#000000';
-    for (let r = 0; r < n; r++) {
-      const y0 = Math.round(r * modH);
-      const y1 = Math.round((r + 1) * modH);
-      for (let c = 0; c < n; c++) {
-        if (matrix[r][c] === 1) {
-          ctx.fillRect(c * modPx, y0, modPx, y1 - y0);
+      // 4. Crisp QR Code at exact card coordinates (x=25..310, y=138..446)
+      const matrix = currentQrMatrix || encodeQR(cardData.qrUrl);
+      const n = matrix.length;
+      const qrX = 25;
+      const qrY = 138;
+      const qrW = 285;
+      const qrH = 308;
+      const modW = qrW / n;
+      const modH = qrH / n;
+      ctx.fillStyle = '#000000';
+      for (let r = 0; r < n; r++) {
+        const y0 = qrY + r * modH;
+        const y1 = qrY + (r + 1) * modH;
+        for (let c = 0; c < n; c++) {
+          if (matrix[r][c] === 1) {
+            const x0 = qrX + c * modW;
+            const x1 = qrX + (c + 1) * modW;
+            ctx.fillRect(x0, y0, x1 - x0 + 0.05, y1 - y0 + 0.05);
+          }
         }
       }
+
+      // 5. Measure live DOM text Ranges relative to #card so layout matches 1:1
+      const cardEl = document.getElementById('card');
+      const cardRect = cardEl.getBoundingClientRect();
+      const domScale = cardRect.width / W;
+      const range = document.createRange();
+
+      function applyCanvasFont(fontWeight, fontSize, stretch) {
+        const wdth = stretch === '100%' ? '100' : '92';
+        canvas.style.fontStretch = stretch;
+        canvas.style.fontVariationSettings = `"wdth" ${wdth}`;
+        void getComputedStyle(canvas).fontStretch;
+        ctx.font = '10px sans-serif';
+        ctx.font = `${fontWeight} ${fontSize}px "Noto Sans Arabic", Tahoma, Arial, sans-serif`;
+      }
+
+      function drawDomText(el, opts) {
+        if (!el) return;
+        const text = el.textContent || '';
+        if (!text.trim()) return;
+
+        const cs = getComputedStyle(el);
+        const fontSize = parseFloat(cs.fontSize);
+        const fontWeight = cs.fontWeight;
+        const stretch = opts.stretch || '92%';
+        const isLtr = opts.dir === 'ltr';
+
+        range.selectNodeContents(el);
+        const rr = range.getBoundingClientRect();
+        const rLeft = (rr.left - cardRect.left) / domScale;
+        const rRight = (rr.right - cardRect.left) / domScale;
+        const rTop = (rr.top - cardRect.top) / domScale;
+        const rWidth = rr.width / domScale;
+        const rHeight = rr.height / domScale;
+
+        ctx.save();
+        ctx.fillStyle = cs.color || '#000000';
+        ctx.direction = isLtr ? 'ltr' : 'rtl';
+        ctx.textBaseline = 'alphabetic';
+        applyCanvasFont(fontWeight, fontSize, stretch);
+
+        const m = ctx.measureText(text);
+        const asc = m.fontBoundingBoxAscent || fontSize * 0.85;
+        const desc = m.fontBoundingBoxDescent || fontSize * 0.35;
+        const singleLineH = asc + desc;
+        const baselineY =
+          rHeight > singleLineH * 1.4
+            ? rTop + asc
+            : rTop + (rHeight - singleLineH) / 2 + asc;
+
+        let anchorX;
+        if (opts.align === 'center' || isLtr) {
+          ctx.textAlign = 'center';
+          anchorX = (rLeft + rRight) / 2;
+        } else {
+          ctx.textAlign = 'right';
+          anchorX = rRight;
+        }
+
+        // Fallback width sync only if browser ignores CSS font-stretch on <canvas>
+        const needsScaleFallback =
+          rHeight <= singleLineH * 1.4 &&
+          rWidth > 0 &&
+          m.width > 0 &&
+          Math.abs(m.width - rWidth) / m.width > 0.015;
+
+        if (needsScaleFallback) {
+          ctx.translate(anchorX, 0);
+          ctx.scale(rWidth / m.width, 1);
+          ctx.fillText(text, 0, baselineY);
+        } else {
+          ctx.fillText(text, anchorX, baselineY);
+        }
+        ctx.restore();
+      }
+
+      drawDomText(document.getElementById('cardTitle'), {
+        align: 'center',
+        dir: 'rtl',
+        stretch: '92%',
+      });
+
+      cardEl.querySelectorAll('.detail-label').forEach((el) => {
+        drawDomText(el, { align: 'right', dir: 'rtl', stretch: '92%' });
+      });
+
+      cardEl.querySelectorAll('.detail-value').forEach((el) => {
+        const isLtr = el.classList.contains('detail-value--ltr');
+        drawDomText(el, {
+          align: 'right',
+          dir: isLtr ? 'ltr' : 'rtl',
+          stretch: isLtr ? '100%' : '92%',
+        });
+      });
+
+      cardEl.querySelectorAll('.disclaimer p').forEach((el) => {
+        drawDomText(el, { align: 'right', dir: 'rtl', stretch: '92%' });
+      });
+
+      return await canvasToPngBytes(canvas);
+    } finally {
+      canvas.remove();
     }
-    return canvasToPngBytes(canvas);
   }
 
-  function escXml(str) {
-    return String(str)
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;')
-      .replace(/'/g, '&apos;');
-  }
-
-  function buildWordRun(text, opts) {
-    const {
-      sizeHalfPt = 48,
-      bold = false,
-      color = '000000',
-      rtl = true,
-    } = opts || {};
-    const boldTag = bold ? '<w:b/><w:bCs/>' : '';
-    const rtlTag = rtl ? '<w:rtl/>' : '';
-    return (
-      `<w:r><w:rPr>` +
-      `<w:rFonts w:ascii="Noto Sans Arabic" w:hAnsi="Noto Sans Arabic" w:cs="Noto Sans Arabic" w:eastAsia="Noto Sans Arabic"/>` +
-      `${boldTag}` +
-      `<w:color w:val="${color}"/>` +
-      `<w:sz w:val="${sizeHalfPt}"/><w:szCs w:val="${sizeHalfPt}"/>` +
-      `${rtlTag}` +
-      `</w:rPr><w:t xml:space="preserve">${escXml(text)}</w:t></w:r>`
-    );
-  }
-
-  function buildDocxXmlFiles(data) {
-    const contentTypes =
-      `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n` +
-      `<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">` +
-      `<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>` +
-      `<Default Extension="xml" ContentType="application/xml"/>` +
-      `<Default Extension="png" ContentType="image/png"/>` +
-      `<Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/>` +
-      `<Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/>` +
-      `<Override PartName="/word/header1.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.header+xml"/>` +
-      `</Types>`;
-
-    const rootRels =
-      `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n` +
-      `<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">` +
-      `<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/>` +
-      `</Relationships>`;
-
-    const docRels =
-      `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n` +
-      `<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">` +
-      `<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>` +
-      `<Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/header" Target="header1.xml"/>` +
-      `<Relationship Id="rId3" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/qr.png"/>` +
-      `</Relationships>`;
-
-    const headerRels =
-      `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n` +
-      `<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">` +
-      `<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/card-bg.png"/>` +
-      `</Relationships>`;
-
-    const stylesXml =
-      `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n` +
-      `<w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">` +
-      `<w:docDefaults><w:rPrDefault><w:rPr>` +
-      `<w:rFonts w:ascii="Noto Sans Arabic" w:hAnsi="Noto Sans Arabic" w:cs="Noto Sans Arabic" w:eastAsia="Noto Sans Arabic"/>` +
-      `<w:sz w:val="40"/><w:szCs w:val="40"/>` +
-      `</w:rPr></w:rPrDefault><w:pPrDefault><w:pPr>` +
-      `<w:spacing w:after="0" w:line="240" w:lineRule="auto"/>` +
-      `</w:pPr></w:pPrDefault></w:docDefaults>` +
-      `<w:style w:type="paragraph" w:default="1" w:styleId="Normal">` +
-      `<w:name w:val="Normal"/><w:qFormat/>` +
-      `</w:style></w:styles>`;
-
-    // Page margins = 360 twips (0.25 in) = 228600 EMU; Card = 1024x717 px -> 9753600 x 6829425 EMU
-    const headerXml =
-      `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n` +
-      `<w:hdr xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" ` +
-      `xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" ` +
-      `xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" ` +
-      `xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture" ` +
-      `xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">` +
-      `<w:p><w:pPr><w:spacing w:before="0" w:after="0" w:line="20" w:lineRule="exact"/></w:pPr>` +
-      `<w:r><w:drawing>` +
-      `<wp:anchor distT="0" distB="0" distL="0" distR="0" simplePos="0" relativeHeight="0" behindDoc="1" locked="1" layoutInCell="0" allowOverlap="1">` +
-      `<wp:simplePos x="0" y="0"/>` +
-      `<wp:positionH relativeFrom="page"><wp:posOffset>228600</wp:posOffset></wp:positionH>` +
-      `<wp:positionV relativeFrom="page"><wp:posOffset>228600</wp:posOffset></wp:positionV>` +
-      `<wp:extent cx="9753600" cy="6829425"/>` +
-      `<wp:effectExtent l="0" t="0" r="0" b="0"/>` +
-      `<wp:wrapNone/>` +
-      `<wp:docPr id="1" name="Card Background"/>` +
-      `<wp:cNvGraphicFramePr><a:graphicFrameLocks noChangeAspect="1"/></wp:cNvGraphicFramePr>` +
-      `<a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture">` +
-      `<pic:pic><pic:nvPicPr><pic:cNvPr id="1" name="card-bg.png"/><pic:cNvPicPr/></pic:nvPicPr>` +
-      `<pic:blipFill><a:blip r:embed="rId1"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill>` +
-      `<pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="9753600" cy="6829425"/></a:xfrm>` +
-      `<a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic>` +
-      `</a:graphicData></a:graphic>` +
-      `</wp:anchor></w:drawing></w:r></w:p></w:hdr>`;
-
-    const noBorders =
-      `<w:tblBorders>` +
-      `<w:top w:val="none" w:sz="0" w:space="0" w:color="auto"/>` +
-      `<w:left w:val="none" w:sz="0" w:space="0" w:color="auto"/>` +
-      `<w:bottom w:val="none" w:sz="0" w:space="0" w:color="auto"/>` +
-      `<w:right w:val="none" w:sz="0" w:space="0" w:color="auto"/>` +
-      `<w:insideH w:val="none" w:sz="0" w:space="0" w:color="auto"/>` +
-      `<w:insideV w:val="none" w:sz="0" w:space="0" w:color="auto"/>` +
-      `</w:tblBorders>`;
-
-    const cellPadZero =
-      `<w:tcMar>` +
-      `<w:top w:w="0" w:type="dxa"/><w:left w:w="0" w:type="dxa"/>` +
-      `<w:bottom w:w="0" w:type="dxa"/><w:right w:w="0" w:type="dxa"/>` +
-      `</w:tcMar>`;
-
-    // QR Code inline drawing: 285x308 px = 2714625 x 2933700 EMU
-    const qrDrawing =
-      `<w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0">` +
-      `<wp:extent cx="2714625" cy="2933700"/>` +
-      `<wp:effectExtent l="0" t="0" r="0" b="0"/>` +
-      `<wp:docPr id="2" name="QR Code"/>` +
-      `<wp:cNvGraphicFramePr><a:graphicFrameLocks noChangeAspect="1"/></wp:cNvGraphicFramePr>` +
-      `<a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture">` +
-      `<pic:pic><pic:nvPicPr><pic:cNvPr id="2" name="qr.png"/><pic:cNvPicPr/></pic:nvPicPr>` +
-      `<pic:blipFill><a:blip r:embed="rId3"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill>` +
-      `<pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="2714625" cy="2933700"/></a:xfrm>` +
-      `<a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic>` +
-      `</a:graphicData></a:graphic>` +
-      `</wp:inline></w:drawing>`;
-
-    // Build rows 1..4 inside a clean 3-col borderless table (QR cell vMerged across 4 rows)
-    // Total width = 15360 twips (Col0=4750, Col1=6935, Col2=3675)
-    let table1Rows = '';
-    for (let i = 0; i < 4; i++) {
-      const row = data.rows[i];
-      const vMergeXml =
-        i === 0 ? '<w:vMerge w:val="restart"/>' : '<w:vMerge/>';
-      const qrCellContent =
-        i === 0
-          ? `<w:p><w:pPr><w:spacing w:before="0" w:after="0"/><w:jc w:val="left"/></w:pPr><w:r>${qrDrawing}</w:r></w:p>`
-          : `<w:p><w:pPr><w:spacing w:before="0" w:after="0"/></w:pPr></w:p>`;
-
-      const qrCell =
-        `<w:tc><w:tcPr><w:tcW w:w="4750" w:type="dxa"/>${vMergeXml}` +
-        `<w:tcMar><w:top w:w="0" w:type="dxa"/><w:left w:w="375" w:type="dxa"/><w:bottom w:w="0" w:type="dxa"/><w:right w:w="0" w:type="dxa"/></w:tcMar>` +
-        `<w:vAlign w:val="top"/></w:tcPr>${qrCellContent}</w:tc>`;
-
-      const valCell =
-        `<w:tc><w:tcPr><w:tcW w:w="6935" w:type="dxa"/>${cellPadZero}<w:vAlign w:val="center"/></w:tcPr>` +
-        `<w:p><w:pPr><w:spacing w:before="0" w:after="0"/><w:jc w:val="right"/></w:pPr>` +
-        buildWordRun(row.value, {
-          sizeHalfPt: 58,
-          bold: true,
-          color: '000000',
-          rtl: !row.ltr,
-        }) +
-        `</w:p></w:tc>`;
-
-      const lblCell =
-        `<w:tc><w:tcPr><w:tcW w:w="3675" w:type="dxa"/>` +
-        `<w:tcMar><w:top w:w="0" w:type="dxa"/><w:left w:w="0" w:type="dxa"/><w:bottom w:w="0" w:type="dxa"/><w:right w:w="405" w:type="dxa"/></w:tcMar>` +
-        `<w:vAlign w:val="center"/></w:tcPr>` +
-        `<w:p><w:pPr><w:bidi/><w:spacing w:before="0" w:after="0"/><w:jc w:val="right"/></w:pPr>` +
-        buildWordRun(row.label, {
-          sizeHalfPt: 56,
-          bold: false,
-          color: '000000',
-          rtl: true,
-        }) +
-        `</w:p></w:tc>`;
-
-      table1Rows +=
-        `<w:tr><w:trPr><w:trHeight w:val="1155" w:hRule="exact"/></w:trPr>` +
-        `${qrCell}${valCell}${lblCell}</w:tr>`;
-    }
-
-    const table1 =
-      `<w:tbl><w:tblPr>` +
-      `<w:tblW w:w="15360" w:type="dxa"/>` +
-      `${noBorders}` +
-      `<w:tblLayout w:type="fixed"/>` +
-      `</w:tblPr>` +
-      `<w:tblGrid><w:gridCol w:w="4750"/><w:gridCol w:w="6935"/><w:gridCol w:w="3675"/></w:tblGrid>` +
-      `${table1Rows}</w:tbl>`;
-
-    // Row 5 full-width table (Col0=11685 twips, Col1=3675 twips)
-    const row5 = data.rows[4];
-    const table2 =
-      `<w:tbl><w:tblPr>` +
-      `<w:tblW w:w="15360" w:type="dxa"/>` +
-      `${noBorders}` +
-      `<w:tblLayout w:type="fixed"/>` +
-      `</w:tblPr>` +
-      `<w:tblGrid><w:gridCol w:w="11685"/><w:gridCol w:w="3675"/></w:tblGrid>` +
-      `<w:tr><w:trPr><w:trHeight w:val="1020" w:hRule="exact"/></w:trPr>` +
-      `<w:tc><w:tcPr><w:tcW w:w="11685" w:type="dxa"/>` +
-      `<w:tcMar><w:top w:w="0" w:type="dxa"/><w:left w:w="375" w:type="dxa"/><w:bottom w:w="0" w:type="dxa"/><w:right w:w="0" w:type="dxa"/></w:tcMar>` +
-      `<w:vAlign w:val="center"/></w:tcPr>` +
-      `<w:p><w:pPr><w:bidi/><w:spacing w:before="0" w:after="0"/><w:jc w:val="right"/></w:pPr>` +
-      buildWordRun(row5.value, {
-        sizeHalfPt: 48,
-        bold: true,
-        color: '000000',
-        rtl: !row5.ltr,
-      }) +
-      `</w:p></w:tc>` +
-      `<w:tc><w:tcPr><w:tcW w:w="3675" w:type="dxa"/>` +
-      `<w:tcMar><w:top w:w="0" w:type="dxa"/><w:left w:w="0" w:type="dxa"/><w:bottom w:w="0" w:type="dxa"/><w:right w:w="405" w:type="dxa"/></w:tcMar>` +
-      `<w:vAlign w:val="center"/></w:tcPr>` +
-      `<w:p><w:pPr><w:bidi/><w:spacing w:before="0" w:after="0"/><w:jc w:val="right"/></w:pPr>` +
-      buildWordRun(row5.label, {
-        sizeHalfPt: 56,
-        bold: false,
-        color: '000000',
-        rtl: true,
-      }) +
-      `</w:p></w:tc>` +
-      `</w:tr></w:tbl>`;
-
-    const titlePara =
-      `<w:p><w:pPr><w:bidi/>` +
-      `<w:spacing w:before="580" w:after="480" w:line="340" w:lineRule="auto"/>` +
-      `<w:jc w:val="center"/>` +
-      `</w:pPr>` +
-      buildWordRun(data.title, {
-        sizeHalfPt: 48,
-        bold: true,
-        color: '000000',
-        rtl: true,
-      }) +
-      `</w:p>`;
-
-    const discPara1 =
-      `<w:p><w:pPr><w:bidi/>` +
-      `<w:spacing w:before="340" w:after="80" w:line="340" w:lineRule="auto"/>` +
-      `<w:ind w:right="405" w:left="360"/>` +
-      `<w:jc w:val="right"/>` +
-      `</w:pPr>` +
-      buildWordRun(data.disclaimer[0] || '', {
-        sizeHalfPt: 40,
-        bold: false,
-        color: '636363',
-        rtl: true,
-      }) +
-      `</w:p>`;
-
-    const discPara2 =
-      `<w:p><w:pPr><w:bidi/>` +
-      `<w:spacing w:before="0" w:after="0" w:line="340" w:lineRule="auto"/>` +
-      `<w:ind w:right="405" w:left="360"/>` +
-      `<w:jc w:val="right"/>` +
-      `</w:pPr>` +
-      buildWordRun(data.disclaimer[1] || '', {
-        sizeHalfPt: 40,
-        bold: false,
-        color: '636363',
-        rtl: true,
-      }) +
-      `</w:p>`;
-
-    const documentXml =
-      `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n` +
-      `<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" ` +
-      `xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" ` +
-      `xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" ` +
-      `xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" ` +
-      `xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture">` +
-      `<w:body>` +
-      `${titlePara}${table1}${table2}${discPara1}${discPara2}` +
-      `<w:sectPr>` +
-      `<w:headerReference w:type="default" r:id="rId2"/>` +
-      `<w:pgSz w:w="16080" w:h="11475" w:orient="landscape"/>` +
-      `<w:pgMar w:top="360" w:right="360" w:bottom="360" w:left="360" w:header="0" w:footer="0" w:gutter="0"/>` +
-      `</w:sectPr></w:body></w:document>`;
-
-    return {
-      contentTypes,
-      rootRels,
-      docRels,
-      headerRels,
-      stylesXml,
-      headerXml,
-      documentXml,
-    };
-  }
-
-  async function buildDocxBytes() {
-    const matrix = currentQrMatrix || encodeQR(cardData.qrUrl);
-    const [bgPng, qrPng] = await Promise.all([
-      renderBackgroundPngBytes(),
-      renderQrPngBytes(matrix),
-    ]);
-
-    const xmls = buildDocxXmlFiles(cardData);
-    return buildZip([
-      { name: '[Content_Types].xml', data: xmls.contentTypes },
-      { name: '_rels/.rels', data: xmls.rootRels },
-      { name: 'word/_rels/document.xml.rels', data: xmls.docRels },
-      { name: 'word/_rels/header1.xml.rels', data: xmls.headerRels },
-      { name: 'word/styles.xml', data: xmls.stylesXml },
-      { name: 'word/header1.xml', data: xmls.headerXml },
-      { name: 'word/document.xml', data: xmls.documentXml },
-      { name: 'word/media/card-bg.png', data: bgPng },
-      { name: 'word/media/qr.png', data: qrPng },
-    ]);
-  }
-
-  async function downloadWordDocx() {
-    const btn = document.getElementById('downloadDocxBtn');
+  async function downloadCardPng() {
+    const btn = document.getElementById('downloadPngBtn');
     const prevLabel = btn.textContent;
     btn.disabled = true;
     btn.textContent = 'جاري التحميل...';
 
     try {
-      const zipBytes = await buildDocxBytes();
-
-      const blob = new Blob([zipBytes], {
-        type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-      });
+      const pngBytes = await renderCardPngBytes();
+      const blob = new Blob([pngBytes], { type: 'image/png' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       const docNum = (cardData.rows[2].value || 'card')
         .trim()
         .replace(/[^\w\-]+/g, '-');
       a.href = url;
-      a.download = `yanbu-chamber-${docNum}.docx`;
+      a.download = `yanbu-chamber-${docNum}.png`;
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
@@ -1112,7 +798,7 @@
   function initControls() {
     const editBtn = document.getElementById('editBtn');
     const resetBtn = document.getElementById('resetBtn');
-    const downloadBtn = document.getElementById('downloadDocxBtn');
+    const downloadBtn = document.getElementById('downloadPngBtn');
     const qrInput = document.getElementById('qrUrlInput');
 
     editBtn.addEventListener('click', () => {
@@ -1130,7 +816,7 @@
     });
 
     downloadBtn.addEventListener('click', () => {
-      downloadWordDocx();
+      downloadCardPng();
     });
 
     qrInput.addEventListener('input', () => {
@@ -1155,9 +841,7 @@
   // Expose helper for automated verification if needed
   window.__cardApp = {
     encodeQR,
-    buildDocxXmlFiles,
-    buildDocxBytes,
-    buildZip,
+    renderCardPngBytes,
     getData: () => cardData,
   };
 
