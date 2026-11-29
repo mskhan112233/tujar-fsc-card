@@ -1,98 +1,29 @@
-/* Local Cairo font subsets (offline-safe, exact glyph match) */
+/* Local Noto Sans Arabic variable font subsets (offline-safe, exact match) */
 @font-face {
-  font-family: 'Cairo';
+  font-family: 'Noto Sans Arabic';
   font-style: normal;
-  font-weight: 400;
+  font-weight: 100 900;
+  font-stretch: 100%;
   font-display: swap;
-  src: url(fonts/cairo-400-arabic.woff2) format('woff2');
+  src: url(fonts/noto-sans-arabic-arabic.woff2) format('woff2');
   unicode-range: U+0600-06FF, U+0750-077F, U+0870-0891, U+0897-08E1, U+08E3-08FF, U+200C-200E, U+2010-2011, U+204F, U+2E41, U+FB50-FDFF, U+FE70-FE74, U+FE76-FEFC, U+102E0-102FB, U+10E60-10E7E, U+10EC2-10EC7, U+10EC9-10EEE, U+10EF0-10EFF, U+1EE00-1EE03, U+1EE05-1EE1F, U+1EE21-1EE22, U+1EE24, U+1EE27, U+1EE29-1EE32, U+1EE34-1EE37, U+1EE39, U+1EE3B, U+1EE42, U+1EE47, U+1EE49, U+1EE4B, U+1EE4D-1EE4F, U+1EE51-1EE52, U+1EE54, U+1EE57, U+1EE59, U+1EE5B, U+1EE5D, U+1EE5F, U+1EE61-1EE62, U+1EE64, U+1EE67-1EE6A, U+1EE6C-1EE72, U+1EE74-1EE77, U+1EE79-1EE7C, U+1EE7E, U+1EE80-1EE89, U+1EE8B-1EE9B, U+1EEA1-1EEA3, U+1EEA5-1EEA9, U+1EEAB-1EEBB, U+1EEF0-1EEF1;
 }
 @font-face {
-  font-family: 'Cairo';
+  font-family: 'Noto Sans Arabic';
   font-style: normal;
-  font-weight: 400;
+  font-weight: 100 900;
+  font-stretch: 100%;
   font-display: swap;
-  src: url(fonts/cairo-400-latin-ext.woff2) format('woff2');
+  src: url(fonts/noto-sans-arabic-latin-ext.woff2) format('woff2');
   unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
 }
 @font-face {
-  font-family: 'Cairo';
+  font-family: 'Noto Sans Arabic';
   font-style: normal;
-  font-weight: 400;
+  font-weight: 100 900;
+  font-stretch: 100%;
   font-display: swap;
-  src: url(fonts/cairo-400-latin.woff2) format('woff2');
-  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
-}
-@font-face {
-  font-family: 'Cairo';
-  font-style: normal;
-  font-weight: 500;
-  font-display: swap;
-  src: url(fonts/cairo-500-arabic.woff2) format('woff2');
-  unicode-range: U+0600-06FF, U+0750-077F, U+0870-0891, U+0897-08E1, U+08E3-08FF, U+200C-200E, U+2010-2011, U+204F, U+2E41, U+FB50-FDFF, U+FE70-FE74, U+FE76-FEFC, U+102E0-102FB, U+10E60-10E7E, U+10EC2-10EC7, U+10EC9-10EEE, U+10EF0-10EFF, U+1EE00-1EE03, U+1EE05-1EE1F, U+1EE21-1EE22, U+1EE24, U+1EE27, U+1EE29-1EE32, U+1EE34-1EE37, U+1EE39, U+1EE3B, U+1EE42, U+1EE47, U+1EE49, U+1EE4B, U+1EE4D-1EE4F, U+1EE51-1EE52, U+1EE54, U+1EE57, U+1EE59, U+1EE5B, U+1EE5D, U+1EE5F, U+1EE61-1EE62, U+1EE64, U+1EE67-1EE6A, U+1EE6C-1EE72, U+1EE74-1EE77, U+1EE79-1EE7C, U+1EE7E, U+1EE80-1EE89, U+1EE8B-1EE9B, U+1EEA1-1EEA3, U+1EEA5-1EEA9, U+1EEAB-1EEBB, U+1EEF0-1EEF1;
-}
-@font-face {
-  font-family: 'Cairo';
-  font-style: normal;
-  font-weight: 500;
-  font-display: swap;
-  src: url(fonts/cairo-500-latin-ext.woff2) format('woff2');
-  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
-}
-@font-face {
-  font-family: 'Cairo';
-  font-style: normal;
-  font-weight: 500;
-  font-display: swap;
-  src: url(fonts/cairo-500-latin.woff2) format('woff2');
-  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
-}
-@font-face {
-  font-family: 'Cairo';
-  font-style: normal;
-  font-weight: 600;
-  font-display: swap;
-  src: url(fonts/cairo-600-arabic.woff2) format('woff2');
-  unicode-range: U+0600-06FF, U+0750-077F, U+0870-0891, U+0897-08E1, U+08E3-08FF, U+200C-200E, U+2010-2011, U+204F, U+2E41, U+FB50-FDFF, U+FE70-FE74, U+FE76-FEFC, U+102E0-102FB, U+10E60-10E7E, U+10EC2-10EC7, U+10EC9-10EEE, U+10EF0-10EFF, U+1EE00-1EE03, U+1EE05-1EE1F, U+1EE21-1EE22, U+1EE24, U+1EE27, U+1EE29-1EE32, U+1EE34-1EE37, U+1EE39, U+1EE3B, U+1EE42, U+1EE47, U+1EE49, U+1EE4B, U+1EE4D-1EE4F, U+1EE51-1EE52, U+1EE54, U+1EE57, U+1EE59, U+1EE5B, U+1EE5D, U+1EE5F, U+1EE61-1EE62, U+1EE64, U+1EE67-1EE6A, U+1EE6C-1EE72, U+1EE74-1EE77, U+1EE79-1EE7C, U+1EE7E, U+1EE80-1EE89, U+1EE8B-1EE9B, U+1EEA1-1EEA3, U+1EEA5-1EEA9, U+1EEAB-1EEBB, U+1EEF0-1EEF1;
-}
-@font-face {
-  font-family: 'Cairo';
-  font-style: normal;
-  font-weight: 600;
-  font-display: swap;
-  src: url(fonts/cairo-600-latin-ext.woff2) format('woff2');
-  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
-}
-@font-face {
-  font-family: 'Cairo';
-  font-style: normal;
-  font-weight: 600;
-  font-display: swap;
-  src: url(fonts/cairo-600-latin.woff2) format('woff2');
-  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
-}
-@font-face {
-  font-family: 'Cairo';
-  font-style: normal;
-  font-weight: 700;
-  font-display: swap;
-  src: url(fonts/cairo-700-arabic.woff2) format('woff2');
-  unicode-range: U+0600-06FF, U+0750-077F, U+0870-0891, U+0897-08E1, U+08E3-08FF, U+200C-200E, U+2010-2011, U+204F, U+2E41, U+FB50-FDFF, U+FE70-FE74, U+FE76-FEFC, U+102E0-102FB, U+10E60-10E7E, U+10EC2-10EC7, U+10EC9-10EEE, U+10EF0-10EFF, U+1EE00-1EE03, U+1EE05-1EE1F, U+1EE21-1EE22, U+1EE24, U+1EE27, U+1EE29-1EE32, U+1EE34-1EE37, U+1EE39, U+1EE3B, U+1EE42, U+1EE47, U+1EE49, U+1EE4B, U+1EE4D-1EE4F, U+1EE51-1EE52, U+1EE54, U+1EE57, U+1EE59, U+1EE5B, U+1EE5D, U+1EE5F, U+1EE61-1EE62, U+1EE64, U+1EE67-1EE6A, U+1EE6C-1EE72, U+1EE74-1EE77, U+1EE79-1EE7C, U+1EE7E, U+1EE80-1EE89, U+1EE8B-1EE9B, U+1EEA1-1EEA3, U+1EEA5-1EEA9, U+1EEAB-1EEBB, U+1EEF0-1EEF1;
-}
-@font-face {
-  font-family: 'Cairo';
-  font-style: normal;
-  font-weight: 700;
-  font-display: swap;
-  src: url(fonts/cairo-700-latin-ext.woff2) format('woff2');
-  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
-}
-@font-face {
-  font-family: 'Cairo';
-  font-style: normal;
-  font-weight: 700;
-  font-display: swap;
-  src: url(fonts/cairo-700-latin.woff2) format('woff2');
+  src: url(fonts/noto-sans-arabic-latin.woff2) format('woff2');
   unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 
@@ -109,7 +40,7 @@ body {
   width: 100%;
   min-height: 100%;
   background-color: #ffffff;
-  font-family: 'Cairo', 'Tahoma', 'Arial', sans-serif;
+  font-family: 'Noto Sans Arabic', 'Tahoma', 'Arial', sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
@@ -162,19 +93,19 @@ body {
   height: 100%;
 }
 
-/* Title: مؤسسة الماسه فيصل السعيد (exact 1.08x vertical glyph stretch matching reference) */
+/* Title: مؤسسة الماسه فيصل السعيد */
 .card-title {
   position: absolute;
-  top: 43px;
+  top: 44px;
   left: 90px;
   right: 90px;
   text-align: center;
-  font-size: 31.5px;
+  font-size: 33px;
   font-weight: 700;
   line-height: 1.3;
   color: #000000;
   padding-right: 17px;
-  transform: scaleY(1.08);
+  transform: scaleY(1.06);
   transform-origin: center top;
   outline: none;
 }
@@ -199,7 +130,7 @@ body {
 /* Right-side details grid */
 .details-list {
   position: absolute;
-  top: 135px;
+  top: 133px;
   right: 19px;
   left: 19px;
   display: flex;
@@ -215,31 +146,31 @@ body {
 }
 
 .detail-row--by {
-  margin-top: -9px;
+  margin-top: -10px;
   height: 68px;
 }
 
 .detail-label {
-  width: 216px;
+  width: 215px;
   flex-shrink: 0;
-  font-size: 38.2px;
+  font-size: 37.2px;
   font-weight: 400;
   line-height: 1.45;
   color: #000000;
   text-align: right;
-  transform: scaleY(1.08);
+  transform: scaleY(1.06);
   transform-origin: right center;
   outline: none;
 }
 
 .detail-value {
-  font-size: 39.5px;
+  font-size: 37.5px;
   font-weight: 700;
   line-height: 1.3;
   color: #000000;
   text-align: right;
   white-space: nowrap;
-  transform: scaleY(1.08);
+  transform: scaleY(1.06);
   transform-origin: right center;
   outline: none;
   min-width: 24px;
@@ -251,7 +182,7 @@ body {
 }
 
 .detail-value--name {
-  font-size: 32.3px;
+  font-size: 32.6px;
   font-weight: 700;
   margin-right: 11px;
 }
@@ -259,20 +190,20 @@ body {
 /* Bottom 2-line disclaimer */
 .disclaimer {
   position: absolute;
-  top: 525px;
+  top: 527px;
   right: 19px;
   left: 16px;
   color: #636363;
-  font-size: 26.1px;
+  font-size: 26.6px;
   font-weight: 500;
-  line-height: 1.66;
+  line-height: 1.76;
   text-align: right;
 }
 
 .disclaimer p {
   margin: 0;
   white-space: nowrap;
-  transform: scaleY(1.08);
+  transform: scaleY(1.06);
   transform-origin: right top;
   outline: none;
 }
@@ -304,7 +235,7 @@ body {
   justify-content: center;
   gap: 12px;
   direction: rtl;
-  font-family: 'Cairo', 'Tahoma', 'Arial', sans-serif;
+  font-family: 'Noto Sans Arabic', 'Tahoma', 'Arial', sans-serif;
   max-width: 1024px;
   padding: 0 12px;
 }

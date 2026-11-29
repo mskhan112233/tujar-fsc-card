@@ -467,6 +467,7 @@
   }
 
   function makeEditable(el, onChange) {
+    // Also ensure pasted plain text never pulls external HTML styling into Noto Sans Arabic
     el.addEventListener('paste', stripHtmlOnPaste);
     el.addEventListener('keydown', blockEnterKey);
     el.addEventListener('input', () => {
@@ -789,7 +790,7 @@
     const rtlTag = rtl ? '<w:rtl/>' : '';
     return (
       `<w:r><w:rPr>` +
-      `<w:rFonts w:ascii="Cairo" w:hAnsi="Cairo" w:cs="Cairo" w:eastAsia="Cairo"/>` +
+      `<w:rFonts w:ascii="Noto Sans Arabic" w:hAnsi="Noto Sans Arabic" w:cs="Noto Sans Arabic" w:eastAsia="Noto Sans Arabic"/>` +
       `${boldTag}` +
       `<w:color w:val="${color}"/>` +
       `<w:sz w:val="${sizeHalfPt}"/><w:szCs w:val="${sizeHalfPt}"/>` +
@@ -834,7 +835,7 @@
       `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n` +
       `<w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">` +
       `<w:docDefaults><w:rPrDefault><w:rPr>` +
-      `<w:rFonts w:ascii="Cairo" w:hAnsi="Cairo" w:cs="Cairo" w:eastAsia="Cairo"/>` +
+      `<w:rFonts w:ascii="Noto Sans Arabic" w:hAnsi="Noto Sans Arabic" w:cs="Noto Sans Arabic" w:eastAsia="Noto Sans Arabic"/>` +
       `<w:sz w:val="40"/><w:szCs w:val="40"/>` +
       `</w:rPr></w:rPrDefault><w:pPrDefault><w:pPr>` +
       `<w:spacing w:after="0" w:line="240" w:lineRule="auto"/>` +
