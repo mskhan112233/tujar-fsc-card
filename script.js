@@ -35,7 +35,7 @@
   const STORAGE_KEY = 'yanbu_card_state_v1';
   const DEFAULT_FONT_NAME = 'YanbuCardFont';
   const DEFAULT_FONT_STACK =
-    "'Helvetica Neue LT Arabic', 'YanbuCardFont', 'Noto Sans Arabic', 'Tahoma', 'Arial', sans-serif";
+    "'Helvetica Neue LT Arabic', 'YanbuCardFont', 'YanbuCardLatin', 'Noto Sans Arabic', 'Tahoma', 'Arial', sans-serif";
 
   // Curated Arabic & Urdu font catalog (48 verified Google Fonts + local default + system/regional fonts)
   const FONT_CATALOG = [
@@ -1005,9 +1005,20 @@
       const domScale = cardRect.width / W;
       const range = document.createRange();
 
+      function stretchToWdth(stretch) {
+        if (!stretch || stretch === 'normal' || stretch === '100%') return null;
+        if (stretch.endsWith('%')) {
+          const val = parseFloat(stretch);
+          if (Number.isFinite(val) && Math.abs(val - 100) > 0.1) return val;
+        }
+        return null;
+      }
+
       function applyCanvasFont(fontWeight, fontSize, stretch, fontFamily) {
-        canvas.style.fontStretch = stretch;
-        canvas.style.fontVariationSettings = 'normal';
+        const s = stretch || '100%';
+        const wdth = stretchToWdth(s);
+        canvas.style.fontStretch = s;
+        canvas.style.fontVariationSettings = wdth !== null ? `"wdth" ${wdth}` : 'normal';
         void getComputedStyle(canvas).fontStretch;
         ctx.font = '10px sans-serif';
         ctx.font = `${fontWeight} ${fontSize}px ${fontFamily}`;
@@ -1017,7 +1028,7 @@
         if (!text || !text.trim()) return;
         const fontSize = parseFloat(cs.fontSize);
         const fontWeight = cs.fontWeight;
-        const stretch = opts.stretch || '100%';
+        const stretch = cs.fontStretch && cs.fontStretch !== 'normal' ? cs.fontStretch : (opts.stretch || '100%');
         const isLtr = opts.dir === 'ltr';
 
         const rLeft = (rect.left - cardRect.left) / domScale;
@@ -1074,7 +1085,8 @@
         range.selectNodeContents(textNode);
         const fullRect = range.getBoundingClientRect();
         const fontSize = parseFloat(cs.fontSize);
-        applyCanvasFont(cs.fontWeight, fontSize, '100%', cs.fontFamily);
+        const segStretch = cs.fontStretch && cs.fontStretch !== 'normal' ? cs.fontStretch : '100%';
+        applyCanvasFont(cs.fontWeight, fontSize, segStretch, cs.fontFamily);
         const m = ctx.measureText(str);
         const singleLineH =
           (m.fontBoundingBoxAscent || fontSize * 0.85) +
@@ -1674,9 +1686,15 @@
         localStorage.removeItem(STORAGE_KEY);
       } catch {}
       renderCard();
+      const fontDropdownEl = document.getElementById('fontDropdown');
+      if (fontDropdownEl) fontDropdownEl.hidden = true;
+      const fontSearchEl = document.getElementById('fontSearchInput');
+      if (fontSearchEl) fontSearchEl.setAttribute('aria-expanded', 'false');
       if (isEditing) {
         const titleEl = document.getElementById('cardTitle');
         setActiveField(titleEl);
+      } else {
+        syncToolbarFromSelection();
       }
     });
 
