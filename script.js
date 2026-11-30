@@ -32,10 +32,275 @@
     };
   }
 
+  const STORAGE_KEY = 'yanbu_card_state_v1';
+  const DEFAULT_FONT_NAME = 'YanbuCardFont';
+  const DEFAULT_FONT_STACK =
+    "'Helvetica Neue LT Arabic', 'YanbuCardFont', 'Noto Sans Arabic', 'Tahoma', 'Arial', sans-serif";
+
+  // Curated Arabic & Urdu font catalog (48 verified Google Fonts + local default + system/regional fonts)
+  const FONT_CATALOG = [
+    { name: 'YanbuCardFont', label: 'الافتراضي — خط البطاقة الأصلي', tag: 'عربي / افتراضي', source: 'local', cssFamily: DEFAULT_FONT_STACK, keywords: 'default yanbu اصلي افتراضي عربي' },
+    { name: 'Noto Nastaliq Urdu', label: 'نستعليق أردو — Noto Nastaliq Urdu', tag: 'أردو', source: 'google', keywords: 'urdu nastaliq اردو نستعليق' },
+    { name: 'Gulzar', label: 'گلزار نستعليق — Gulzar', tag: 'أردو / عربي', source: 'google', keywords: 'urdu nastaliq gulzar اردو نستعليق گلزار' },
+    { name: 'Jameel Noori Nastaleeq', label: 'جميل نوري نستعليق — Jameel Noori Nastaleeq', tag: 'أردو (نظام)', source: 'system', fallback: "'Noto Nastaliq Urdu', serif", keywords: 'urdu nastaliq jameel noori جميل نوري نستعليق اردو' },
+    { name: 'Urdu Typesetting', label: 'أردو — Urdu Typesetting', tag: 'أردو (نظام)', source: 'system', fallback: "'Noto Nastaliq Urdu', serif", keywords: 'urdu typesetting اردو نظام' },
+    { name: 'Alvi Nastaleeq', label: 'علوي نستعليق — Alvi Nastaleeq', tag: 'أردو (نظام)', source: 'system', fallback: "'Noto Nastaliq Urdu', serif", keywords: 'urdu nastaliq alvi علوي نستعليق اردو' },
+    { name: 'Noto Sans Arabic', label: 'نوتو سانس عربي — Noto Sans Arabic', tag: 'عربي / أردو', source: 'google', keywords: 'arabic urdu noto sans نوتو عربي اردو' },
+    { name: 'Noto Naskh Arabic', label: 'نوتو نسخ عربي — Noto Naskh Arabic', tag: 'عربي / أردو', source: 'google', keywords: 'arabic urdu naskh نسخ نوتو عربي اردو' },
+    { name: 'Noto Kufi Arabic', label: 'نوتو كوفي عربي — Noto Kufi Arabic', tag: 'عربي / كوفي', source: 'google', keywords: 'arabic kufi كوفي نوتو عربي' },
+    { name: 'Cairo', label: 'القاهرة — Cairo', tag: 'عربي', source: 'google', keywords: 'arabic cairo القاهره القاهرة عربي' },
+    { name: 'Cairo Play', label: 'القاهرة بلاي — Cairo Play', tag: 'عربي', source: 'google', keywords: 'arabic cairo play القاهره عربي' },
+    { name: 'Tajawal', label: 'تجوّل — Tajawal', tag: 'عربي', source: 'google', keywords: 'arabic tajawal تجول عربي' },
+    { name: 'Almarai', label: 'المراعي — Almarai', tag: 'عربي', source: 'google', keywords: 'arabic almarai المراعي عربي' },
+    { name: 'IBM Plex Sans Arabic', label: 'آي بي إم بلكس — IBM Plex Sans Arabic', tag: 'عربي / أردو', source: 'google', keywords: 'arabic urdu ibm plex عربي اردو' },
+    { name: 'Readex Pro', label: 'ريدكس برو — Readex Pro', tag: 'عربي', source: 'google', keywords: 'arabic readex ريدكس عربي' },
+    { name: 'Alexandria', label: 'الإسكندرية — Alexandria', tag: 'عربي', source: 'google', keywords: 'arabic alexandria الاسكندرية الإسكندرية عربي' },
+    { name: 'Amiri', label: 'أميري — Amiri', tag: 'عربي / أردو / نسخ', source: 'google', keywords: 'arabic urdu naskh amiri اميري أميري نسخ عربي اردو' },
+    { name: 'Amiri Quran', label: 'أميري قرآن — Amiri Quran', tag: 'عربي / قرآن', source: 'google', keywords: 'arabic quran amiri اميري قران عربي' },
+    { name: 'Lateef', label: 'لطيف — Lateef', tag: 'أردو / عربي', source: 'google', keywords: 'urdu arabic naskh lateef لطيف اردو عربي' },
+    { name: 'Scheherazade New', label: 'شهرزاد — Scheherazade New', tag: 'أردو / عربي', source: 'google', keywords: 'urdu arabic naskh scheherazade شهرزاد اردو عربي' },
+    { name: 'Mirza', label: 'ميرزا — Mirza', tag: 'أردو / عربي', source: 'google', keywords: 'urdu arabic naskh mirza ميرزا اردو عربي' },
+    { name: 'Harmattan', label: 'هرمتان — Harmattan', tag: 'عربي / أردو', source: 'google', keywords: 'arabic urdu harmattan هرمتان عربي' },
+    { name: 'Markazi Text', label: 'مركزي — Markazi Text', tag: 'عربي / أردو', source: 'google', keywords: 'arabic urdu markazi مركزي عربي اردو' },
+    { name: 'Vazirmatn', label: 'وزيرمتن — Vazirmatn', tag: 'عربي / أردو', source: 'google', keywords: 'arabic urdu vazirmatn وزير عربي اردو' },
+    { name: 'Mada', label: 'مدى — Mada', tag: 'عربي', source: 'google', keywords: 'arabic mada مدى عربي' },
+    { name: 'Changa', label: 'تشانجا — Changa', tag: 'عربي', source: 'google', keywords: 'arabic changa تشانجا عربي' },
+    { name: 'Rubik', label: 'روبيك — Rubik', tag: 'عربي', source: 'google', keywords: 'arabic rubik روبيك عربي' },
+    { name: 'El Messiri', label: 'المسيري — El Messiri', tag: 'عربي', source: 'google', keywords: 'arabic messiri المسيري عربي' },
+    { name: 'Lalezar', label: 'لاله‌زار — Lalezar', tag: 'عربي / أردو', source: 'google', keywords: 'arabic urdu lalezar لاله زار عربي' },
+    { name: 'Rakkas', label: 'رقّاص — Rakkas', tag: 'عربي / أردو', source: 'google', keywords: 'arabic urdu rakkas رقاص عربي' },
+    { name: 'Reem Kufi', label: 'ريم كوفي — Reem Kufi', tag: 'عربي / كوفي', source: 'google', keywords: 'arabic kufi reem ريم كوفي عربي' },
+    { name: 'Reem Kufi Fun', label: 'ريم كوفي فن — Reem Kufi Fun', tag: 'عربي / كوفي', source: 'google', keywords: 'arabic kufi reem fun ريم كوفي' },
+    { name: 'Reem Kufi Ink', label: 'ريم كوفي إنك — Reem Kufi Ink', tag: 'عربي / كوفي', source: 'google', keywords: 'arabic kufi reem ink ريم كوفي' },
+    { name: 'Aref Ruqaa', label: 'عارف رقعة — Aref Ruqaa', tag: 'عربي / رقعة', source: 'google', keywords: 'arabic ruqaa aref عارف رقعة عربي' },
+    { name: 'Aref Ruqaa Ink', label: 'عارف رقعة إنك — Aref Ruqaa Ink', tag: 'عربي / رقعة', source: 'google', keywords: 'arabic ruqaa aref ink عارف رقعة' },
+    { name: 'Katibeh', label: 'كتيبة — Katibeh', tag: 'عربي / أردو', source: 'google', keywords: 'arabic urdu katibeh كتيبة عربي' },
+    { name: 'Jomhuria', label: 'جمهورية — Jomhuria', tag: 'عربي / أردو', source: 'google', keywords: 'arabic urdu jomhuria جمهورية عربي' },
+    { name: 'Kufam', label: 'كوفام — Kufam', tag: 'عربي / كوفي', source: 'google', keywords: 'arabic kufi kufam كوفام عربي' },
+    { name: 'Lemonada', label: 'ليمونادة — Lemonada', tag: 'عربي', source: 'google', keywords: 'arabic lemonada ليمونادة عربي' },
+    { name: 'Qahiri', label: 'قاهري — Qahiri', tag: 'عربي / كوفي', source: 'google', keywords: 'arabic kufi qahiri قاهري عربي' },
+    { name: 'Marhey', label: 'مرحي — Marhey', tag: 'عربي', source: 'google', keywords: 'arabic marhey مرحي عربي' },
+    { name: 'Baloo Bhaijaan 2', label: 'بالو بايجان — Baloo Bhaijaan 2', tag: 'عربي / أردو', source: 'google', keywords: 'arabic urdu baloo بالو عربي' },
+    { name: 'Fustat', label: 'فسطاط — Fustat', tag: 'عربي', source: 'google', keywords: 'arabic fustat فسطاط عربي' },
+    { name: 'Beiruti', label: 'بيروتي — Beiruti', tag: 'عربي', source: 'google', keywords: 'arabic beiruti بيروتي عربي' },
+    { name: 'Zain', label: 'زين — Zain', tag: 'عربي / أردو', source: 'google', keywords: 'arabic urdu zain زين عربي' },
+    { name: 'Blaka', label: 'بلاكا — Blaka', tag: 'عربي', source: 'google', keywords: 'arabic blaka بلاكا عربي' },
+    { name: 'Blaka Hollow', label: 'بلاكا هولو — Blaka Hollow', tag: 'عربي', source: 'google', keywords: 'arabic blaka hollow بلاكا' },
+    { name: 'Blaka Ink', label: 'بلاكا إنك — Blaka Ink', tag: 'عربي', source: 'google', keywords: 'arabic blaka ink بلاكا' },
+    { name: 'Ruwudu', label: 'روودو — Ruwudu', tag: 'عربي / أردو', source: 'google', keywords: 'arabic urdu ruwudu روودو' },
+    { name: 'Playpen Sans Arabic', label: 'بلايبن سانس — Playpen Sans Arabic', tag: 'عربي', source: 'google', keywords: 'arabic playpen عربي' },
+    { name: 'Handjet', label: 'هاندجت — Handjet', tag: 'عربي', source: 'google', keywords: 'arabic handjet هاندجت' },
+    { name: 'Badeen Display', label: 'بادين ديسبلاي — Badeen Display', tag: 'عربي', source: 'google', keywords: 'arabic badeen بادين' },
+    { name: 'Helvetica Neue LT Arabic', label: 'هيلفيتيكا عربي — Helvetica Neue LT Arabic', tag: 'عربي (نظام)', source: 'system', fallback: "'YanbuCardFont', Tahoma, Arial, sans-serif", keywords: 'arabic helvetica هيلفيتيكا عربي' },
+    { name: 'Dubai', label: 'دبي — Dubai', tag: 'عربي (نظام)', source: 'system', fallback: 'Tahoma, Arial, sans-serif', keywords: 'arabic dubai دبي عربي' },
+    { name: 'Sakkal Majalla', label: 'صقال مجلة — Sakkal Majalla', tag: 'عربي (نظام)', source: 'system', fallback: 'Tahoma, Arial, sans-serif', keywords: 'arabic sakkal majalla صقال مجلة' },
+    { name: 'Traditional Arabic', label: 'العربي التقليدي — Traditional Arabic', tag: 'عربي / أردو (نظام)', source: 'system', fallback: 'Tahoma, Arial, sans-serif', keywords: 'arabic urdu traditional تقليدي عربي اردو' },
+    { name: 'Simplified Arabic', label: 'العربي المبسط — Simplified Arabic', tag: 'عربي (نظام)', source: 'system', fallback: 'Tahoma, Arial, sans-serif', keywords: 'arabic simplified مبسط عربي' },
+    { name: 'Arabic Typesetting', label: 'التنضيد العربي — Arabic Typesetting', tag: 'عربي / أردو (نظام)', source: 'system', fallback: 'Tahoma, Arial, sans-serif', keywords: 'arabic urdu typesetting تنضيد عربي اردو' },
+    { name: 'Aldhabi', label: 'الظبي — Aldhabi', tag: 'عربي (نظام)', source: 'system', fallback: 'Tahoma, Arial, sans-serif', keywords: 'arabic aldhabi الظبي عربي' },
+    { name: 'Andalus', label: 'أندلس — Andalus', tag: 'عربي (نظام)', source: 'system', fallback: 'Tahoma, Arial, sans-serif', keywords: 'arabic andalus أندلس عربي' },
+    { name: 'Tahoma', label: 'تاهوما — Tahoma', tag: 'عربي / أردو (نظام)', source: 'system', fallback: 'Arial, sans-serif', keywords: 'arabic urdu tahoma تاهوما عربي اردو' },
+    { name: 'Arial', label: 'أريال — Arial', tag: 'عربي / أردو (نظام)', source: 'system', fallback: 'sans-serif', keywords: 'arabic urdu arial اريال عربي اردو' },
+    { name: 'Segoe UI', label: 'سيجو يو آي — Segoe UI', tag: 'عربي / أردو (نظام)', source: 'system', fallback: 'Tahoma, sans-serif', keywords: 'arabic urdu segoe سيجو عربي اردو' },
+    { name: 'Times New Roman', label: 'تايمز نيو رومان — Times New Roman', tag: 'عربي / أردو (نظام)', source: 'system', fallback: 'serif', keywords: 'arabic urdu times تايمز عربي اردو' },
+    { name: 'Calibri', label: 'كاليبري — Calibri', tag: 'عربي / أردو (نظام)', source: 'system', fallback: 'sans-serif', keywords: 'arabic urdu calibri كاليبري عربي اردو' },
+    { name: 'Microsoft Sans Serif', label: 'مايكروسوفت سانس — Microsoft Sans Serif', tag: 'عربي (نظام)', source: 'system', fallback: 'Tahoma, sans-serif', keywords: 'arabic microsoft sans عربي' },
+    { name: 'Courier New', label: 'كوريير نيو — Courier New', tag: 'عربي / أردو (نظام)', source: 'system', fallback: 'monospace', keywords: 'arabic urdu courier كوريير عربي اردو' },
+  ];
+
+  const FONT_BY_NAME = new Map(FONT_CATALOG.map((f) => [f.name.toLowerCase(), f]));
+  const fontLoadPromises = new Map();
+
+  function getFontCssStack(fontEntry) {
+    if (!fontEntry) return DEFAULT_FONT_STACK;
+    if (fontEntry.cssFamily) return fontEntry.cssFamily;
+    const fb = fontEntry.fallback || "'YanbuCardFont', Tahoma, Arial, sans-serif";
+    return `"${fontEntry.name}", ${fb}`;
+  }
+
+  function extractPrimaryFontName(fontFamilyStr) {
+    if (!fontFamilyStr) return DEFAULT_FONT_NAME;
+    const first = String(fontFamilyStr).split(',')[0].trim();
+    return first.replace(/^["']|["']$/g, '') || DEFAULT_FONT_NAME;
+  }
+
+  function findFontEntryByCss(fontFamilyStr) {
+    const primary = extractPrimaryFontName(fontFamilyStr).toLowerCase();
+    if (primary === 'helvetica neue lt arabic') {
+      return FONT_BY_NAME.get('yanbucardfont');
+    }
+    return FONT_BY_NAME.get(primary) || FONT_BY_NAME.get('yanbucardfont');
+  }
+
+  function ensureFontLoaded(fontNameOrCss) {
+    const name = extractPrimaryFontName(fontNameOrCss);
+    const entry = FONT_BY_NAME.get(name.toLowerCase());
+    if (!entry || entry.source !== 'google') {
+      return Promise.resolve();
+    }
+    if (fontLoadPromises.has(entry.name)) {
+      return fontLoadPromises.get(entry.name);
+    }
+
+    const promise = new Promise((resolve) => {
+      let settled = false;
+      const done = () => {
+        if (settled) return;
+        settled = true;
+        resolve();
+      };
+      const timer = setTimeout(done, 2500);
+
+      try {
+        const encoded = encodeURIComponent(entry.name).replace(/%20/g, '+');
+        const href = `https://fonts.googleapis.com/css2?family=${encoded}:wght@400;700&display=swap`;
+        let link = document.querySelector(`link[data-google-font="${entry.name}"]`);
+        const waitFontsApi = () => {
+          if (document.fonts && document.fonts.load) {
+            Promise.all([
+              document.fonts.load(`400 24px "${entry.name}"`).catch(() => {}),
+              document.fonts.load(`700 24px "${entry.name}"`).catch(() => {}),
+            ]).then(() => {
+              clearTimeout(timer);
+              done();
+            });
+          } else {
+            clearTimeout(timer);
+            done();
+          }
+        };
+
+        if (link) {
+          waitFontsApi();
+          return;
+        }
+
+        link = document.createElement('link');
+        link.rel = 'stylesheet';
+        link.href = href;
+        link.dataset.googleFont = entry.name;
+        link.addEventListener('load', waitFontsApi, { once: true });
+        link.addEventListener(
+          'error',
+          () => {
+            clearTimeout(timer);
+            done();
+          },
+          { once: true }
+        );
+        document.head.appendChild(link);
+      } catch {
+        clearTimeout(timer);
+        done();
+      }
+    });
+
+    fontLoadPromises.set(entry.name, promise);
+    return promise;
+  }
+
   let cardData = cloneDefaultData();
+  let fieldStyles = {};
   let isEditing = false;
   let qrCustomUrl = false;
   let currentQrMatrix = null;
+  let activeFieldEl = null;
+  let savedRange = null;
+
+  function sanitizeStyledHtml(rawHtml, fallbackText) {
+    if (typeof rawHtml !== 'string') return null;
+    const tpl = document.createElement('template');
+    tpl.innerHTML = rawHtml;
+    const clean = document.createElement('div');
+    function walk(src, dest) {
+      for (const node of Array.from(src.childNodes)) {
+        if (node.nodeType === Node.TEXT_NODE) {
+          dest.appendChild(document.createTextNode(node.nodeValue));
+        } else if (node.nodeType === Node.ELEMENT_NODE) {
+          if (node.tagName === 'SPAN' && node.hasAttribute('data-style-span')) {
+            const sp = document.createElement('span');
+            sp.setAttribute('data-style-span', '1');
+            if (node.style.fontFamily) sp.style.fontFamily = node.style.fontFamily;
+            if (node.style.fontSize) sp.style.fontSize = node.style.fontSize;
+            walk(node, sp);
+            if (sp.textContent.length > 0) dest.appendChild(sp);
+          } else {
+            walk(node, dest);
+          }
+        }
+      }
+    }
+    walk(tpl.content, clean);
+    if (clean.textContent !== fallbackText) return null;
+    return clean.innerHTML;
+  }
+
+  function saveStateToStorage() {
+    try {
+      const payload = {
+        title: cardData.title,
+        rows: cardData.rows.map((r) => ({ ...r })),
+        disclaimer: cardData.disclaimer.slice(),
+        qrUrl: cardData.qrUrl,
+        qrCustomUrl,
+        fieldStyles,
+      };
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+    } catch {
+      // Ignore storage quota or sandbox restrictions without surfacing errors
+    }
+  }
+
+  function collectUsedFontFamilies(stylesObj) {
+    const names = new Set();
+    Object.values(stylesObj || {}).forEach((st) => {
+      if (!st) return;
+      if (st.fontFamily) names.add(extractPrimaryFontName(st.fontFamily));
+      if (st.html) {
+        const matches = st.html.match(/font-family\s*:\s*([^;"]+)/gi) || [];
+        matches.forEach((m) => {
+          const val = m.replace(/^font-family\s*:\s*/i, '');
+          names.add(extractPrimaryFontName(val));
+        });
+      }
+    });
+    return Array.from(names);
+  }
+
+  function loadStateFromStorage() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return;
+      const parsed = JSON.parse(raw);
+      if (!parsed || typeof parsed !== 'object') return;
+      if (typeof parsed.title === 'string') cardData.title = parsed.title;
+      if (Array.isArray(parsed.rows) && parsed.rows.length === DEFAULT_DATA.rows.length) {
+        cardData.rows = parsed.rows.map((r, i) => ({
+          label: typeof r.label === 'string' ? r.label : DEFAULT_DATA.rows[i].label,
+          value: typeof r.value === 'string' ? r.value : DEFAULT_DATA.rows[i].value,
+          ltr: Boolean(DEFAULT_DATA.rows[i].ltr),
+          isName: Boolean(DEFAULT_DATA.rows[i].isName),
+        }));
+      }
+      if (Array.isArray(parsed.disclaimer) && parsed.disclaimer.length === DEFAULT_DATA.disclaimer.length) {
+        cardData.disclaimer = parsed.disclaimer.map((d, i) =>
+          typeof d === 'string' ? d : DEFAULT_DATA.disclaimer[i]
+        );
+      }
+      if (typeof parsed.qrUrl === 'string' && parsed.qrUrl.trim()) {
+        cardData.qrUrl = parsed.qrUrl;
+      }
+      qrCustomUrl = Boolean(parsed.qrCustomUrl);
+      if (parsed.fieldStyles && typeof parsed.fieldStyles === 'object') {
+        fieldStyles = parsed.fieldStyles;
+        collectUsedFontFamilies(fieldStyles).forEach((fname) => {
+          ensureFontLoaded(fname);
+        });
+      }
+    } catch {
+      // Fallback safely to defaults on malformed storage
+    }
+  }
 
   // --- GF(256) & Reed-Solomon Multi-Version QR Encoder (Versions 1..16, EC=Q) ---
   const GF_EXP = new Uint8Array(512);
@@ -464,14 +729,34 @@
     const qrInput = document.getElementById('qrUrlInput');
     if (qrInput) qrInput.value = cardData.qrUrl;
     renderQRInto(document.getElementById('qrWrap'), cardData.qrUrl);
+    saveStateToStorage();
   }
 
-  function makeEditable(el, onChange) {
-    // Also ensure pasted plain text never pulls external HTML styling into Noto Sans Arabic
+  function applyStoredFieldPresentation(el, fieldId, fallbackText) {
+    const st = fieldStyles[fieldId];
+    el.style.fontFamily = st && st.fontFamily ? st.fontFamily : '';
+    el.style.fontSize = st && st.fontSize ? st.fontSize : '';
+    const cleanHtml = st && st.html ? sanitizeStyledHtml(st.html, fallbackText) : null;
+    if (cleanHtml !== null) {
+      el.innerHTML = cleanHtml;
+    } else {
+      el.textContent = fallbackText;
+    }
+  }
+
+  function makeEditable(el, fieldId, onChange) {
+    // Also ensure pasted plain text never pulls external HTML styling unexpectedly
     el.addEventListener('paste', stripHtmlOnPaste);
     el.addEventListener('keydown', blockEnterKey);
     el.addEventListener('input', () => {
       onChange(el.textContent);
+      if (el.querySelector('[data-style-span]')) {
+        fieldStyles[fieldId] = fieldStyles[fieldId] || {};
+        fieldStyles[fieldId].html = el.innerHTML;
+      } else if (fieldStyles[fieldId] && fieldStyles[fieldId].html) {
+        delete fieldStyles[fieldId].html;
+      }
+      saveStateToStorage();
     });
   }
 
@@ -482,10 +767,12 @@
     const qrWrapEl = document.getElementById('qrWrap');
     const qrInput = document.getElementById('qrUrlInput');
 
-    titleEl.textContent = cardData.title;
+    titleEl.dataset.field = 'title';
+    titleEl.dataset.fieldLabel = 'العنوان';
+    applyStoredFieldPresentation(titleEl, 'title', cardData.title);
     if (!titleEl.dataset.bound) {
       titleEl.dataset.bound = '1';
-      makeEditable(titleEl, (txt) => {
+      makeEditable(titleEl, 'title', (txt) => {
         cardData.title = txt;
       });
     }
@@ -495,21 +782,28 @@
       const rowEl = document.createElement('div');
       rowEl.className = row.isName ? 'detail-row detail-row--by' : 'detail-row';
 
+      const lblFieldId = `row-${idx}-label`;
       const labelEl = document.createElement('span');
       labelEl.className = 'detail-label';
-      labelEl.textContent = row.label;
+      labelEl.dataset.field = lblFieldId;
+      labelEl.dataset.fieldLabel = `تسمية: ${row.label}`;
+      applyStoredFieldPresentation(labelEl, lblFieldId, row.label);
       if (isEditing) labelEl.contentEditable = 'true';
-      makeEditable(labelEl, (txt) => {
+      makeEditable(labelEl, lblFieldId, (txt) => {
         cardData.rows[idx].label = txt;
+        labelEl.dataset.fieldLabel = `تسمية: ${txt || idx + 1}`;
       });
 
+      const valFieldId = `row-${idx}-value`;
       const valueEl = document.createElement('span');
       valueEl.className = 'detail-value';
       if (row.ltr) valueEl.classList.add('detail-value--ltr');
       if (row.isName) valueEl.classList.add('detail-value--name');
-      valueEl.textContent = row.value;
+      valueEl.dataset.field = valFieldId;
+      valueEl.dataset.fieldLabel = row.label || `قيمة ${idx + 1}`;
+      applyStoredFieldPresentation(valueEl, valFieldId, row.value);
       if (isEditing) valueEl.contentEditable = 'true';
-      makeEditable(valueEl, (txt) => {
+      makeEditable(valueEl, valFieldId, (txt) => {
         cardData.rows[idx].value = txt;
         if (idx === 1 || idx === 2) syncDefaultQrFromRows();
       });
@@ -521,10 +815,13 @@
 
     disclaimerEl.innerHTML = '';
     cardData.disclaimer.forEach((line, idx) => {
+      const discFieldId = `disc-${idx}`;
       const p = document.createElement('p');
-      p.textContent = line;
+      p.dataset.field = discFieldId;
+      p.dataset.fieldLabel = `نص التذييل ${idx + 1}`;
+      applyStoredFieldPresentation(p, discFieldId, line);
       if (isEditing) p.contentEditable = 'true';
-      makeEditable(p, (txt) => {
+      makeEditable(p, discFieldId, (txt) => {
         cardData.disclaimer[idx] = txt;
       });
       disclaimerEl.appendChild(p);
@@ -540,6 +837,9 @@
     const editBtn = document.getElementById('editBtn');
     const resetBtn = document.getElementById('resetBtn');
     const qrEditor = document.getElementById('qrEditor');
+    const fontToolbar = document.getElementById('fontToolbar');
+    const fontDropdown = document.getElementById('fontDropdown');
+    const fontSearchInput = document.getElementById('fontSearchInput');
     const titleEl = document.getElementById('cardTitle');
 
     card.classList.toggle('is-editing', isEditing);
@@ -547,11 +847,26 @@
     editBtn.textContent = isEditing ? 'حفظ' : 'تعديل';
     resetBtn.hidden = !isEditing;
     qrEditor.hidden = !isEditing;
+    if (fontToolbar) fontToolbar.hidden = !isEditing;
 
     titleEl.contentEditable = isEditing ? 'true' : 'false';
     card.querySelectorAll('.detail-label, .detail-value, .disclaimer p').forEach((el) => {
       el.contentEditable = isEditing ? 'true' : 'false';
     });
+
+    if (!isEditing) {
+      card.querySelectorAll('.is-active-field').forEach((el) => el.classList.remove('is-active-field'));
+      activeFieldEl = null;
+      savedRange = null;
+      if (fontDropdown) fontDropdown.hidden = true;
+      if (fontSearchInput) fontSearchInput.setAttribute('aria-expanded', 'false');
+    } else if (!activeFieldEl || !card.contains(activeFieldEl)) {
+      activeFieldEl = titleEl;
+      activeFieldEl.classList.add('is-active-field');
+      if (typeof syncToolbarFromSelection === 'function') {
+        syncToolbarFromSelection();
+      }
+    }
   }
 
   // --- High-Resolution Original-Quality PNG Exporter ---
@@ -582,15 +897,36 @@
   }
 
   async function renderCardPngBytes() {
+    const cardEl = document.getElementById('card');
+    const styleNodes = cardEl.querySelectorAll(
+      '#cardTitle, .detail-label, .detail-value, .disclaimer p, [data-style-span]'
+    );
+
+    const fontPreloads = [];
+    const loadedKeys = new Set();
+    styleNodes.forEach((node) => {
+      const cs = getComputedStyle(node);
+      const primary = extractPrimaryFontName(cs.fontFamily);
+      fontPreloads.push(ensureFontLoaded(primary));
+      const key = `${cs.fontWeight}|${cs.fontSize}|${primary}`;
+      if (!loadedKeys.has(key) && document.fonts && document.fonts.load) {
+        loadedKeys.add(key);
+        fontPreloads.push(
+          document.fonts.load(`${cs.fontWeight} ${cs.fontSize} "${primary}"`).catch(() => {})
+        );
+      }
+    });
+
     if (document.fonts && document.fonts.ready) {
-      await document.fonts.ready;
-      await Promise.all([
-        document.fonts.load('380 39px "YanbuCardFont"'),
-        document.fonts.load('450 25.5px "YanbuCardFont"'),
-        document.fonts.load('650 29.5px "YanbuCardFont"'),
-        document.fonts.load('700 38.5px "YanbuCardFont"'),
-      ]);
+      fontPreloads.push(
+        document.fonts.ready,
+        document.fonts.load('380 39px "YanbuCardFont"').catch(() => {}),
+        document.fonts.load('450 25.5px "YanbuCardFont"').catch(() => {}),
+        document.fonts.load('650 29.5px "YanbuCardFont"').catch(() => {}),
+        document.fonts.load('700 38.5px "YanbuCardFont"').catch(() => {})
+      );
     }
+    await Promise.all(fontPreloads);
 
     const scale = 2;
     const W = 1024;
@@ -664,8 +1000,7 @@
         }
       }
 
-      // 5. Measure live DOM text Ranges relative to #card so layout matches 1:1
-      const cardEl = document.getElementById('card');
+      // 5. Measure live DOM text Ranges relative to #card so layout (including custom fonts & sizes) matches 1:1
       const cardRect = cardEl.getBoundingClientRect();
       const domScale = cardRect.width / W;
       const range = document.createRange();
@@ -678,24 +1013,18 @@
         ctx.font = `${fontWeight} ${fontSize}px ${fontFamily}`;
       }
 
-      function drawDomText(el, opts) {
-        if (!el) return;
-        const text = el.textContent || '';
-        if (!text.trim()) return;
-
-        const cs = getComputedStyle(el);
+      function drawTextSegment(text, rect, cs, opts, useCenterAnchor) {
+        if (!text || !text.trim()) return;
         const fontSize = parseFloat(cs.fontSize);
         const fontWeight = cs.fontWeight;
         const stretch = opts.stretch || '100%';
         const isLtr = opts.dir === 'ltr';
 
-        range.selectNodeContents(el);
-        const rr = range.getBoundingClientRect();
-        const rLeft = (rr.left - cardRect.left) / domScale;
-        const rRight = (rr.right - cardRect.left) / domScale;
-        const rTop = (rr.top - cardRect.top) / domScale;
-        const rWidth = rr.width / domScale;
-        const rHeight = rr.height / domScale;
+        const rLeft = (rect.left - cardRect.left) / domScale;
+        const rRight = (rect.right - cardRect.left) / domScale;
+        const rTop = (rect.top - cardRect.top) / domScale;
+        const rWidth = rect.width / domScale;
+        const rHeight = rect.height / domScale;
 
         ctx.save();
         ctx.fillStyle = cs.color || '#000000';
@@ -713,7 +1042,7 @@
             : rTop + (rHeight - singleLineH) / 2 + asc;
 
         let anchorX;
-        if (opts.align === 'center' || isLtr) {
+        if (useCenterAnchor || opts.align === 'center' || isLtr) {
           ctx.textAlign = 'center';
           anchorX = (rLeft + rRight) / 2;
         } else {
@@ -721,7 +1050,6 @@
           anchorX = rRight;
         }
 
-        // Fallback width sync only if browser ignores CSS font-stretch on <canvas>
         const needsScaleFallback =
           rHeight <= singleLineH * 1.4 &&
           rWidth > 0 &&
@@ -736,6 +1064,85 @@
           ctx.fillText(text, anchorX, baselineY);
         }
         ctx.restore();
+      }
+
+      function splitTextNodeLines(textNode, cs) {
+        const str = textNode.nodeValue || '';
+        const len = str.length;
+        if (!len) return [];
+
+        range.selectNodeContents(textNode);
+        const fullRect = range.getBoundingClientRect();
+        const fontSize = parseFloat(cs.fontSize);
+        applyCanvasFont(cs.fontWeight, fontSize, '100%', cs.fontFamily);
+        const m = ctx.measureText(str);
+        const singleLineH =
+          (m.fontBoundingBoxAscent || fontSize * 0.85) +
+          (m.fontBoundingBoxDescent || fontSize * 0.35);
+
+        if (fullRect.height / domScale <= singleLineH * 1.45 || len <= 1) {
+          return [{ text: str, rect: fullRect }];
+        }
+
+        const lines = [];
+        let segStart = 0;
+        let lineTop = null;
+        for (let i = 0; i < len; i++) {
+          range.setStart(textNode, i);
+          range.setEnd(textNode, i + 1);
+          const cr = range.getBoundingClientRect();
+          if (cr.width === 0 && cr.height === 0) continue;
+          if (lineTop === null) {
+            lineTop = cr.top;
+          } else if (Math.abs(cr.top - lineTop) / domScale > singleLineH * 0.45) {
+            range.setStart(textNode, segStart);
+            range.setEnd(textNode, i);
+            lines.push({ text: str.slice(segStart, i), rect: range.getBoundingClientRect() });
+            segStart = i;
+            lineTop = cr.top;
+          }
+        }
+        if (segStart < len) {
+          range.setStart(textNode, segStart);
+          range.setEnd(textNode, len);
+          lines.push({ text: str.slice(segStart), rect: range.getBoundingClientRect() });
+        }
+        return lines;
+      }
+
+      function drawDomText(el, opts) {
+        if (!el) return;
+        const fullText = el.textContent || '';
+        if (!fullText.trim()) return;
+
+        const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+        const textNodes = [];
+        let curr;
+        while ((curr = walker.nextNode())) {
+          if (curr.nodeValue && curr.nodeValue.length > 0) {
+            textNodes.push(curr);
+          }
+        }
+        if (textNodes.length === 0) return;
+
+        if (textNodes.length === 1 && !el.querySelector('[data-style-span]')) {
+          const cs = getComputedStyle(el);
+          const segments = splitTextNodeLines(textNodes[0], cs);
+          if (segments.length === 1) {
+            range.selectNodeContents(el);
+            drawTextSegment(fullText, range.getBoundingClientRect(), cs, opts, false);
+            return;
+          }
+          segments.forEach((seg) => drawTextSegment(seg.text, seg.rect, cs, opts, false));
+          return;
+        }
+
+        textNodes.forEach((tn) => {
+          const parentEl = tn.parentElement || el;
+          const cs = getComputedStyle(parentEl);
+          const segments = splitTextNodeLines(tn, cs);
+          segments.forEach((seg) => drawTextSegment(seg.text, seg.rect, cs, opts, true));
+        });
       }
 
       drawDomText(document.getElementById('cardTitle'), {
@@ -793,6 +1200,451 @@
     }
   }
 
+  // --- Selection Tracking, Searchable Arabic/Urdu Font Picker & Font Size Controls ---
+  function getStyleNodeAtSelection(fieldEl) {
+    if (savedRange && fieldEl && fieldEl.contains(savedRange.commonAncestorContainer)) {
+      const node = savedRange.commonAncestorContainer;
+      const el = node.nodeType === Node.ELEMENT_NODE ? node : node.parentElement;
+      if (el && fieldEl.contains(el)) return el;
+    }
+    return fieldEl;
+  }
+
+  function syncToolbarFromSelection() {
+    if (!activeFieldEl) return;
+    const targetBadge = document.getElementById('activeTargetLabel');
+    const fontSizeInput = document.getElementById('fontSizeInput');
+    const fontSizeSelect = document.getElementById('fontSizeSelect');
+    const fontSearchInput = document.getElementById('fontSearchInput');
+    const fontDropdown = document.getElementById('fontDropdown');
+
+    const styleNode = getStyleNodeAtSelection(activeFieldEl);
+    const cs = getComputedStyle(styleNode);
+    const sizeNum = Math.round(parseFloat(cs.fontSize) * 10) / 10;
+    const matchedFont = findFontEntryByCss(cs.fontFamily);
+
+    if (targetBadge) {
+      targetBadge.textContent = activeFieldEl.dataset.fieldLabel || 'العنوان';
+    }
+    if (fontSizeInput && document.activeElement !== fontSizeInput && !Number.isNaN(sizeNum)) {
+      fontSizeInput.value = String(sizeNum);
+    }
+    if (fontSizeSelect) {
+      const matchOpt = Array.from(fontSizeSelect.options).find(
+        (opt) => Math.abs(parseFloat(opt.value) - sizeNum) < 0.05
+      );
+      fontSizeSelect.value = matchOpt ? matchOpt.value : '';
+    }
+    if (
+      fontSearchInput &&
+      fontDropdown &&
+      fontDropdown.hidden &&
+      document.activeElement !== fontSearchInput
+    ) {
+      fontSearchInput.value =
+        matchedFont.name === DEFAULT_FONT_NAME
+          ? `${DEFAULT_FONT_NAME} (الافتراضي)`
+          : matchedFont.name;
+    }
+  }
+
+  function setActiveField(el) {
+    const card = document.getElementById('card');
+    if (!card || !el || !card.contains(el)) return;
+    if (activeFieldEl && activeFieldEl !== el) {
+      activeFieldEl.classList.remove('is-active-field');
+    }
+    activeFieldEl = el;
+    if (isEditing) {
+      activeFieldEl.classList.add('is-active-field');
+    }
+    syncToolbarFromSelection();
+  }
+
+  function cleanEmptyStyleSpans(rootEl) {
+    rootEl.querySelectorAll('[data-style-span]').forEach((sp) => {
+      if (!sp.textContent) {
+        sp.remove();
+        return;
+      }
+      if (!sp.style.fontFamily && !sp.style.fontSize) {
+        const parent = sp.parentNode;
+        while (sp.firstChild) parent.insertBefore(sp.firstChild, sp);
+        parent.removeChild(sp);
+      }
+    });
+    rootEl.normalize();
+  }
+
+  function applyStyleToSelection(prop, value) {
+    if (!isEditing) return;
+    const card = document.getElementById('card');
+    const targetEl =
+      activeFieldEl && card.contains(activeFieldEl)
+        ? activeFieldEl
+        : document.getElementById('cardTitle');
+    if (!targetEl) return;
+
+    setActiveField(targetEl);
+    const fieldId = targetEl.dataset.field;
+    const totalLen = targetEl.textContent.length;
+
+    const hasSubSelection =
+      savedRange &&
+      targetEl.contains(savedRange.commonAncestorContainer) &&
+      !savedRange.collapsed &&
+      savedRange.toString().length > 0 &&
+      savedRange.toString().length < totalLen;
+
+    if (hasSubSelection) {
+      const selLen = savedRange.toString().length;
+      const ancEl =
+        savedRange.commonAncestorContainer.nodeType === Node.ELEMENT_NODE
+          ? savedRange.commonAncestorContainer
+          : savedRange.commonAncestorContainer.parentElement;
+      const existingSpan = ancEl ? ancEl.closest('[data-style-span]') : null;
+
+      if (existingSpan && targetEl.contains(existingSpan) && existingSpan.textContent.length === selLen) {
+        existingSpan.style[prop] = value;
+        savedRange = document.createRange();
+        savedRange.selectNodeContents(existingSpan);
+      } else {
+        const frag = savedRange.extractContents();
+        frag.querySelectorAll('[data-style-span]').forEach((nested) => {
+          nested.style[prop] = '';
+        });
+        const sp = document.createElement('span');
+        sp.setAttribute('data-style-span', '1');
+        sp.style[prop] = value;
+        sp.appendChild(frag);
+        cleanEmptyStyleSpans(sp);
+        savedRange.insertNode(sp);
+        savedRange = document.createRange();
+        savedRange.selectNodeContents(sp);
+
+        const sel = window.getSelection();
+        if (sel && document.activeElement === targetEl) {
+          sel.removeAllRanges();
+          sel.addRange(savedRange);
+        }
+      }
+
+      cleanEmptyStyleSpans(targetEl);
+      if (fieldId) {
+        fieldStyles[fieldId] = fieldStyles[fieldId] || {};
+        fieldStyles[fieldId].html = targetEl.innerHTML;
+      }
+    } else {
+      targetEl.style[prop] = value;
+      targetEl.querySelectorAll('[data-style-span]').forEach((sp) => {
+        sp.style[prop] = '';
+      });
+      cleanEmptyStyleSpans(targetEl);
+      if (fieldId) {
+        fieldStyles[fieldId] = fieldStyles[fieldId] || {};
+        fieldStyles[fieldId][prop] = value;
+        if (targetEl.querySelector('[data-style-span]')) {
+          fieldStyles[fieldId].html = targetEl.innerHTML;
+        } else {
+          delete fieldStyles[fieldId].html;
+        }
+      }
+    }
+
+    saveStateToStorage();
+    syncToolbarFromSelection();
+  }
+
+  function resetActiveFieldStyle() {
+    if (!isEditing || !activeFieldEl) return;
+    const fieldId = activeFieldEl.dataset.field;
+    activeFieldEl.style.fontFamily = '';
+    activeFieldEl.style.fontSize = '';
+    const plainText = activeFieldEl.textContent;
+    activeFieldEl.textContent = plainText;
+    savedRange = null;
+    if (fieldId && fieldStyles[fieldId]) {
+      delete fieldStyles[fieldId];
+    }
+    saveStateToStorage();
+    syncToolbarFromSelection();
+  }
+
+  function initFontToolbar() {
+    const card = document.getElementById('card');
+    const fontPicker = document.getElementById('fontPicker');
+    const fontSearchInput = document.getElementById('fontSearchInput');
+    const fontPickerToggle = document.getElementById('fontPickerToggle');
+    const fontDropdown = document.getElementById('fontDropdown');
+    const fontList = document.getElementById('fontList');
+    const fontSizeInput = document.getElementById('fontSizeInput');
+    const fontSizeSelect = document.getElementById('fontSizeSelect');
+    const fontSizeDecBtn = document.getElementById('fontSizeDecBtn');
+    const fontSizeIncBtn = document.getElementById('fontSizeIncBtn');
+    const resetFieldStyleBtn = document.getElementById('resetFieldStyleBtn');
+
+    if (!fontPicker || !fontSearchInput || !fontDropdown || !fontList) return;
+
+    let searchLoadTimer = null;
+    let scrollLoadTimer = null;
+
+    function loadVisibleFontItems() {
+      const items = fontList.querySelectorAll('.font-option');
+      const top = fontList.scrollTop - 80;
+      const bottom = fontList.scrollTop + fontList.clientHeight + 180;
+      items.forEach((li) => {
+        if (li.offsetTop + li.offsetHeight >= top && li.offsetTop <= bottom) {
+          ensureFontLoaded(li.dataset.fontName);
+        }
+      });
+    }
+
+    function getActiveFontName() {
+      if (!activeFieldEl) return DEFAULT_FONT_NAME;
+      const styleNode = getStyleNodeAtSelection(activeFieldEl);
+      return findFontEntryByCss(getComputedStyle(styleNode).fontFamily).name;
+    }
+
+    function filterCatalog(query) {
+      const q = (query || '').trim().toLowerCase();
+      if (!q) return FONT_CATALOG;
+      return FONT_CATALOG.filter((entry) => {
+        return (
+          entry.name.toLowerCase().includes(q) ||
+          entry.label.toLowerCase().includes(q) ||
+          entry.tag.toLowerCase().includes(q) ||
+          entry.keywords.toLowerCase().includes(q)
+        );
+      });
+    }
+
+    function renderFontList(query, shouldPreloadMatches) {
+      const matches = filterCatalog(query);
+      const activeName = getActiveFontName();
+      fontList.innerHTML = '';
+
+      if (matches.length === 0) {
+        const empty = document.createElement('li');
+        empty.className = 'font-empty';
+        empty.textContent = 'لا توجد خطوط مطابقة للبحث';
+        fontList.appendChild(empty);
+        return;
+      }
+
+      const frag = document.createDocumentFragment();
+      matches.forEach((entry) => {
+        const li = document.createElement('li');
+        li.className = 'font-option';
+        if (entry.name === activeName) li.classList.add('is-selected');
+        li.setAttribute('role', 'option');
+        li.setAttribute('aria-selected', entry.name === activeName ? 'true' : 'false');
+        li.dataset.fontName = entry.name;
+
+        const meta = document.createElement('div');
+        meta.className = 'font-option-meta';
+
+        const nameSpan = document.createElement('span');
+        nameSpan.className = 'font-option-name';
+        nameSpan.textContent = entry.name;
+
+        const tagSpan = document.createElement('span');
+        tagSpan.className = 'font-option-tag';
+        tagSpan.textContent = entry.tag;
+
+        meta.appendChild(nameSpan);
+        meta.appendChild(tagSpan);
+
+        const preview = document.createElement('span');
+        preview.className = 'font-option-preview';
+        preview.style.fontFamily = getFontCssStack(entry);
+        preview.textContent = entry.tag.includes('أردو') ? 'نستعليق اردو / عربي' : 'نموذج خط عربي';
+
+        li.appendChild(meta);
+        li.appendChild(preview);
+
+        li.addEventListener('mousedown', (e) => {
+          e.preventDefault();
+        });
+
+        li.addEventListener('click', () => {
+          const stack = getFontCssStack(entry);
+          ensureFontLoaded(entry.name);
+          applyStyleToSelection('fontFamily', stack);
+          closeDropdown();
+          syncToolbarFromSelection();
+        });
+
+        frag.appendChild(li);
+      });
+      fontList.appendChild(frag);
+
+      if (shouldPreloadMatches) {
+        clearTimeout(searchLoadTimer);
+        searchLoadTimer = setTimeout(() => {
+          matches.slice(0, 16).forEach((entry) => {
+            if (entry.source === 'google') ensureFontLoaded(entry.name);
+          });
+        }, 60);
+      }
+
+      requestAnimationFrame(loadVisibleFontItems);
+    }
+
+    function openDropdown(showAll) {
+      fontDropdown.hidden = false;
+      fontSearchInput.setAttribute('aria-expanded', 'true');
+      renderFontList(showAll ? '' : fontSearchInput.value, !showAll);
+      const selected = fontList.querySelector('.font-option.is-selected');
+      if (selected && showAll) {
+        selected.scrollIntoView({ block: 'nearest' });
+      }
+    }
+
+    function closeDropdown() {
+      if (fontDropdown.hidden) return;
+      fontDropdown.hidden = true;
+      fontSearchInput.setAttribute('aria-expanded', 'false');
+      syncToolbarFromSelection();
+    }
+
+    fontSearchInput.addEventListener('focus', () => {
+      openDropdown(true);
+      fontSearchInput.select();
+    });
+
+    fontSearchInput.addEventListener('click', () => {
+      if (fontDropdown.hidden) {
+        openDropdown(true);
+        fontSearchInput.select();
+      }
+    });
+
+    fontSearchInput.addEventListener('input', () => {
+      fontDropdown.hidden = false;
+      fontSearchInput.setAttribute('aria-expanded', 'true');
+      renderFontList(fontSearchInput.value, true);
+    });
+
+    fontSearchInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        closeDropdown();
+        fontSearchInput.blur();
+      } else if (e.key === 'Enter') {
+        const firstOpt = fontList.querySelector('.font-option');
+        if (firstOpt) {
+          e.preventDefault();
+          firstOpt.click();
+        }
+      }
+    });
+
+    fontPickerToggle.addEventListener('mousedown', (e) => {
+      e.preventDefault();
+    });
+
+    fontPickerToggle.addEventListener('click', () => {
+      if (fontDropdown.hidden) {
+        fontSearchInput.focus();
+      } else {
+        closeDropdown();
+      }
+    });
+
+    fontList.addEventListener('scroll', () => {
+      clearTimeout(scrollLoadTimer);
+      scrollLoadTimer = setTimeout(loadVisibleFontItems, 80);
+    });
+
+    document.addEventListener('pointerdown', (e) => {
+      if (!fontPicker.contains(e.target)) {
+        closeDropdown();
+      }
+    });
+
+    function applyFontSizeValue(raw) {
+      const val = parseFloat(raw);
+      if (Number.isNaN(val)) return;
+      const clamped = Math.min(96, Math.max(10, Math.round(val * 10) / 10));
+      applyStyleToSelection('fontSize', `${clamped}px`);
+      fontSizeInput.value = String(clamped);
+    }
+
+    fontSizeInput.addEventListener('input', () => {
+      applyFontSizeValue(fontSizeInput.value);
+    });
+
+    fontSizeInput.addEventListener('change', () => {
+      applyFontSizeValue(fontSizeInput.value);
+    });
+
+    fontSizeSelect.addEventListener('change', () => {
+      if (fontSizeSelect.value) {
+        applyFontSizeValue(fontSizeSelect.value);
+      }
+    });
+
+    [fontSizeDecBtn, fontSizeIncBtn, resetFieldStyleBtn].forEach((btn) => {
+      if (!btn) return;
+      btn.addEventListener('mousedown', (e) => e.preventDefault());
+    });
+
+    fontSizeDecBtn.addEventListener('click', () => {
+      const cur = parseFloat(fontSizeInput.value) || 28;
+      applyFontSizeValue(cur - 1);
+    });
+
+    fontSizeIncBtn.addEventListener('click', () => {
+      const cur = parseFloat(fontSizeInput.value) || 28;
+      applyFontSizeValue(cur + 1);
+    });
+
+    resetFieldStyleBtn.addEventListener('click', () => {
+      resetActiveFieldStyle();
+    });
+
+    function captureCardSelection() {
+      if (!isEditing) return;
+      const sel = window.getSelection();
+      if (sel && sel.rangeCount > 0) {
+        const rng = sel.getRangeAt(0);
+        const anc = rng.commonAncestorContainer;
+        const el = anc.nodeType === Node.ELEMENT_NODE ? anc : anc.parentElement;
+        const fieldEl = el ? el.closest('[data-field]') : null;
+        if (fieldEl && card.contains(fieldEl)) {
+          savedRange = rng.cloneRange();
+          setActiveField(fieldEl);
+          return;
+        }
+      }
+      const activeEl = document.activeElement;
+      const focusedField = activeEl && activeEl.closest ? activeEl.closest('[data-field]') : null;
+      if (focusedField && card.contains(focusedField)) {
+        setActiveField(focusedField);
+      }
+    }
+
+    card.addEventListener('focusin', (e) => {
+      if (!isEditing) return;
+      const fieldEl = e.target.closest ? e.target.closest('[data-field]') : null;
+      if (fieldEl && card.contains(fieldEl)) {
+        setActiveField(fieldEl);
+      }
+    });
+    card.addEventListener('mouseup', captureCardSelection);
+    card.addEventListener('keyup', captureCardSelection);
+    document.addEventListener('selectionchange', () => {
+      if (!isEditing) return;
+      const sel = window.getSelection();
+      if (!sel || !sel.rangeCount) return;
+      const rng = sel.getRangeAt(0);
+      const anc = rng.commonAncestorContainer;
+      const el = anc.nodeType === Node.ELEMENT_NODE ? anc : anc.parentElement;
+      if (el && card.contains(el)) {
+        captureCardSelection();
+      }
+    });
+  }
+
   // --- Toolbar Controls & Responsive Scaling ---
   function initControls() {
     const editBtn = document.getElementById('editBtn');
@@ -800,18 +1652,32 @@
     const downloadBtn = document.getElementById('downloadPngBtn');
     const qrInput = document.getElementById('qrUrlInput');
 
+    initFontToolbar();
+
     editBtn.addEventListener('click', () => {
       isEditing = !isEditing;
       applyEditableState();
       if (isEditing) {
-        document.getElementById('cardTitle').focus();
+        const titleEl = document.getElementById('cardTitle');
+        setActiveField(titleEl);
+        titleEl.focus();
       }
     });
 
     resetBtn.addEventListener('click', () => {
       cardData = cloneDefaultData();
+      fieldStyles = {};
       qrCustomUrl = false;
+      savedRange = null;
+      activeFieldEl = null;
+      try {
+        localStorage.removeItem(STORAGE_KEY);
+      } catch {}
       renderCard();
+      if (isEditing) {
+        const titleEl = document.getElementById('cardTitle');
+        setActiveField(titleEl);
+      }
     });
 
     downloadBtn.addEventListener('click', () => {
@@ -822,6 +1688,7 @@
       qrCustomUrl = true;
       cardData.qrUrl = qrInput.value;
       renderQRInto(document.getElementById('qrWrap'), cardData.qrUrl);
+      saveStateToStorage();
     });
   }
 
@@ -842,8 +1709,12 @@
     encodeQR,
     renderCardPngBytes,
     getData: () => cardData,
+    getFonts: () => FONT_CATALOG,
+    getFieldStyles: () => fieldStyles,
+    loadGoogleFont: ensureFontLoaded,
   };
 
+  loadStateFromStorage();
   renderCard();
   initControls();
   updateScale();

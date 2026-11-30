@@ -7,6 +7,83 @@
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
+  <div class="font-toolbar" id="fontToolbar" hidden aria-label="أدوات تنسيق الخط">
+    <div class="font-toolbar-target" title="المنطقة المحددة للتعديل">
+      المحدد: <span id="activeTargetLabel">العنوان</span>
+    </div>
+
+    <div class="font-control-group">
+      <label for="fontSearchInput">نوع الخط:</label>
+      <div class="font-picker" id="fontPicker">
+        <input
+          type="text"
+          id="fontSearchInput"
+          class="font-search-input"
+          placeholder="ابحث عن خط عربي أو أردو..."
+          autocomplete="off"
+          spellcheck="false"
+          role="combobox"
+          aria-expanded="false"
+          aria-controls="fontDropdown"
+        />
+        <button
+          type="button"
+          class="font-picker-toggle"
+          id="fontPickerToggle"
+          aria-label="فتح قائمة الخطوط"
+        >▾</button>
+        <div class="font-dropdown" id="fontDropdown" hidden>
+          <ul class="font-list" id="fontList" role="listbox"></ul>
+        </div>
+      </div>
+    </div>
+
+    <div class="font-control-group">
+      <label for="fontSizeSelect">حجم الخط:</label>
+      <div class="font-size-controls">
+        <button type="button" class="size-step-btn" id="fontSizeDecBtn" title="تصغير الخط">-</button>
+        <input
+          type="number"
+          id="fontSizeInput"
+          class="font-size-input"
+          min="10"
+          max="96"
+          step="0.5"
+          value="29.5"
+          aria-label="حجم الخط"
+        />
+        <select id="fontSizeSelect" class="font-size-select" aria-label="اختيار حجم الخط">
+          <option value="14">14</option>
+          <option value="16">16</option>
+          <option value="18">18</option>
+          <option value="20">20</option>
+          <option value="22">22</option>
+          <option value="24">24</option>
+          <option value="25.5">25.5</option>
+          <option value="27">27</option>
+          <option value="28">28</option>
+          <option value="29.5">29.5</option>
+          <option value="31">31</option>
+          <option value="32">32</option>
+          <option value="34">34</option>
+          <option value="36">36</option>
+          <option value="38.5">38.5</option>
+          <option value="39">39</option>
+          <option value="42">42</option>
+          <option value="46">46</option>
+          <option value="52">52</option>
+          <option value="60">60</option>
+          <option value="72">72</option>
+        </select>
+        <button type="button" class="size-step-btn" id="fontSizeIncBtn" title="تكبير الخط">+</button>
+      </div>
+    </div>
+
+    <button type="button" class="btn-mini-reset" id="resetFieldStyleBtn" title="إعادة خط وحجم العنصر المحدد">
+      افتراضي العنصر
+    </button>
+  </div>
+
   <div class="card-viewport" id="cardViewport">
     <main class="card" id="card">
       <svg
