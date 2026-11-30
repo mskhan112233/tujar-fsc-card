@@ -33,13 +33,15 @@
   }
 
   const STORAGE_KEY = 'yanbu_card_state_v1';
+  const CARD_WIDTH = 1078;
+  const CARD_HEIGHT = 755;
   const DEFAULT_FONT_NAME = 'YanbuCardFont';
   const DEFAULT_FONT_STACK =
-    "'Helvetica Neue LT Arabic', 'YanbuCardFont', 'YanbuCardLatin', 'Noto Sans Arabic', 'Tahoma', 'Arial', sans-serif";
+    "'YanbuCardFont', 'YanbuCardLatin', 'Tahoma', 'Arial', sans-serif";
 
   // Curated Arabic & Urdu font catalog (48 verified Google Fonts + local default + system/regional fonts)
   const FONT_CATALOG = [
-    { name: 'YanbuCardFont', label: 'الافتراضي — خط البطاقة الأصلي', tag: 'عربي / افتراضي', source: 'local', cssFamily: DEFAULT_FONT_STACK, keywords: 'default yanbu اصلي افتراضي عربي' },
+    { name: 'YanbuCardFont', label: 'الافتراضي — خط البطاقة', tag: 'عربي / افتراضي', source: 'local', cssFamily: DEFAULT_FONT_STACK, keywords: 'default yanbu اصلي افتراضي عربي' },
     { name: 'Noto Nastaliq Urdu', label: 'نستعليق أردو — Noto Nastaliq Urdu', tag: 'أردو', source: 'google', keywords: 'urdu nastaliq اردو نستعليق' },
     { name: 'Gulzar', label: 'گلزار نستعليق — Gulzar', tag: 'أردو / عربي', source: 'google', keywords: 'urdu nastaliq gulzar اردو نستعليق گلزار' },
     { name: 'Jameel Noori Nastaleeq', label: 'جميل نوري نستعليق — Jameel Noori Nastaleeq', tag: 'أردو (نظام)', source: 'system', fallback: "'Noto Nastaliq Urdu', serif", keywords: 'urdu nastaliq jameel noori جميل نوري نستعليق اردو' },
@@ -276,8 +278,8 @@
       if (typeof parsed.title === 'string') cardData.title = parsed.title;
       if (Array.isArray(parsed.rows) && parsed.rows.length === DEFAULT_DATA.rows.length) {
         cardData.rows = parsed.rows.map((r, i) => ({
-          label: typeof r.label === 'string' ? r.label : DEFAULT_DATA.rows[i].label,
-          value: typeof r.value === 'string' ? r.value : DEFAULT_DATA.rows[i].value,
+          label: r && typeof r.label === 'string' ? r.label : DEFAULT_DATA.rows[i].label,
+          value: r && typeof r.value === 'string' ? r.value : DEFAULT_DATA.rows[i].value,
           ltr: Boolean(DEFAULT_DATA.rows[i].ltr),
           isName: Boolean(DEFAULT_DATA.rows[i].isName),
         }));
@@ -402,15 +404,12 @@
         break;
       }
     }
-    if (!spec) {
-      spec = QR_Q_SPECS[QR_Q_SPECS.length - 1];
-    }
+    if (!spec) throw new RangeError('رابط QR طويل جدًا. يرجى إدخال رابط أقصر.');
 
     const [ver, , ecPerBlk, g1Cnt, g1Data, g2Cnt, g2Data, alignCenters] = spec;
     const dataCWCount = g1Cnt * g1Data + g2Cnt * g2Data;
     const countBits = ver <= 9 ? 8 : 16;
-    const maxBytes = Math.floor((dataCWCount * 8 - 4 - countBits) / 8);
-    const bytes = rawBytes.slice(0, maxBytes);
+    const bytes = rawBytes;
 
     const bits = [];
     const pushBits = (val, n) => {
@@ -653,6 +652,9 @@
       return score;
     };
 
+    // The reference uses mask 2. Preserve its exact modules for the default URL.
+    if (text === DEFAULT_DATA.qrUrl) return applyMaskAndFmt(2);
+
     let bestScore = Infinity;
     let bestMat = null;
     for (let m = 0; m < 8; m++) {
@@ -667,7 +669,14 @@
   }
 
   function renderQRInto(container, text) {
-    const matrix = encodeQR(text);
+    let matrix;
+    try {
+      matrix = encodeQR(text);
+      showStatus('');
+    } catch (error) {
+      showStatus(error.message);
+      return false;
+    }
     currentQrMatrix = matrix;
     const n = matrix.length;
     const svgNS = 'http://www.w3.org/2000/svg';
@@ -676,6 +685,14 @@
     svg.setAttribute('preserveAspectRatio', 'none');
     svg.setAttribute('shape-rendering', 'crispEdges');
     svg.setAttribute('aria-label', 'QR Code');
+    svg.setAttribute('role', 'img');
+
+    // Keep watermark artwork out of the light QR modules.
+    const background = document.createElementNS(svgNS, 'rect');
+    background.setAttribute('width', n);
+    background.setAttribute('height', n);
+    background.setAttribute('fill', '#ffffff');
+    svg.appendChild(background);
 
     let d = '';
     for (let r = 0; r < n; r++) {
@@ -698,6 +715,14 @@
 
     container.innerHTML = '';
     container.appendChild(svg);
+    return true;
+  }
+
+  function showStatus(message) {
+    const status = document.getElementById('cardStatus');
+    if (!status) return;
+    status.textContent = message;
+    status.hidden = !message;
   }
 
   // --- Card Rendering & In-place Editing ---
@@ -725,10 +750,11 @@
     if (qrCustomUrl) return;
     const subNo = cardData.rows[1].value.trim();
     const docNo = cardData.rows[2].value.trim();
-    cardData.qrUrl = `https://tujar.fsc.org.sa/document-verification?documentNumber=${docNo}&&subscriptionNumber=${subNo}`;
+    const nextUrl = `https://tujar.fsc.org.sa/document-verification?documentNumber=${encodeURIComponent(docNo)}&&subscriptionNumber=${encodeURIComponent(subNo)}`;
+    if (!renderQRInto(document.getElementById('qrWrap'), nextUrl)) return;
+    cardData.qrUrl = nextUrl;
     const qrInput = document.getElementById('qrUrlInput');
     if (qrInput) qrInput.value = cardData.qrUrl;
-    renderQRInto(document.getElementById('qrWrap'), cardData.qrUrl);
     saveStateToStorage();
   }
 
@@ -828,7 +854,12 @@
     });
 
     if (qrInput) qrInput.value = cardData.qrUrl;
-    renderQRInto(qrWrapEl, cardData.qrUrl);
+    if (!renderQRInto(qrWrapEl, cardData.qrUrl)) {
+      cardData.qrUrl = DEFAULT_DATA.qrUrl;
+      qrCustomUrl = false;
+      if (qrInput) qrInput.value = cardData.qrUrl;
+      renderQRInto(qrWrapEl, cardData.qrUrl);
+    }
     applyEditableState();
   }
 
@@ -872,16 +903,7 @@
   // --- High-Resolution Original-Quality PNG Exporter ---
   function roundedRectPath(ctx, x, y, w, h, r) {
     ctx.beginPath();
-    ctx.moveTo(x + r, y);
-    ctx.lineTo(x + w - r, y);
-    ctx.quadraticCurveTo(x + w, y, x + w, y + r);
-    ctx.lineTo(x + w, y + h - r);
-    ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
-    ctx.lineTo(x + r, y + h);
-    ctx.quadraticCurveTo(x, y + h, x, y + h - r);
-    ctx.lineTo(x, y + r);
-    ctx.quadraticCurveTo(x, y, x + r, y);
-    ctx.closePath();
+    ctx.roundRect(x, y, w, h, r);
   }
 
   function canvasToPngBytes(canvas) {
@@ -929,8 +951,8 @@
     await Promise.all(fontPreloads);
 
     const scale = 2;
-    const W = 1024;
-    const H = 717;
+    const W = CARD_WIDTH;
+    const H = CARD_HEIGHT;
     const canvas = document.createElement('canvas');
     canvas.width = W * scale;
     canvas.height = H * scale;
@@ -943,7 +965,12 @@
 
     try {
       const ctx = canvas.getContext('2d');
+      if (!ctx) throw new Error('تعذر إنشاء الصورة. يرجى المحاولة مرة أخرى.');
       ctx.scale(scale, scale);
+
+      const cardStyle = getComputedStyle(cardEl);
+      const borderWidth = parseFloat(cardStyle.borderTopWidth);
+      const borderRadius = parseFloat(cardStyle.borderTopLeftRadius);
 
       // 1. Crisp white card canvas
       ctx.fillStyle = '#ffffff';
@@ -951,42 +978,41 @@
 
       // 2. Clipped Yanbu Chamber vector watermark inside rounded card
       ctx.save();
-      roundedRectPath(ctx, 4, 4, W - 8, H - 8, 68);
+      roundedRectPath(ctx, 0, 0, W, H, borderRadius);
       ctx.clip();
 
       const wmSvg = document.getElementById('watermarkSvg');
       if (wmSvg) {
-        wmSvg.querySelectorAll('path').forEach((p) => {
-          const d = p.getAttribute('d');
-          if (!d) return;
-          const fill = p.getAttribute('fill') || '#000000';
-          const op = parseFloat(p.getAttribute('fill-opacity') || '1');
-          ctx.save();
-          ctx.globalAlpha = op;
-          ctx.fillStyle = fill;
-          ctx.fill(new Path2D(d), 'evenodd');
-          ctx.restore();
-        });
+        const markup = new XMLSerializer().serializeToString(wmSvg);
+        const watermark = new Image();
+        watermark.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(markup)}`;
+        await watermark.decode();
+        ctx.drawImage(watermark, 0, 0, W, H);
       }
       ctx.restore();
 
       // 3. Outer 8px rounded black border
       ctx.save();
       ctx.strokeStyle = '#000000';
-      ctx.lineWidth = 8;
-      roundedRectPath(ctx, 4, 4, W - 8, H - 8, 68);
+      ctx.lineWidth = borderWidth;
+      roundedRectPath(ctx, borderWidth / 2, borderWidth / 2,
+        W - borderWidth, H - borderWidth, borderRadius - borderWidth / 2);
       ctx.stroke();
       ctx.restore();
 
-      // 4. Crisp QR Code at exact card coordinates (x=25..310, y=138..446)
+      // 4. Use the live QR bounds at every screen size.
       const matrix = currentQrMatrix || encodeQR(cardData.qrUrl);
       const n = matrix.length;
-      const qrX = 25;
-      const qrY = 138;
-      const qrW = 285;
-      const qrH = 308;
+      const liveCardRect = cardEl.getBoundingClientRect();
+      const liveQrRect = document.getElementById('qrWrap').getBoundingClientRect();
+      const qrX = (liveQrRect.left - liveCardRect.left) * W / liveCardRect.width;
+      const qrY = (liveQrRect.top - liveCardRect.top) * H / liveCardRect.height;
+      const qrW = liveQrRect.width * W / liveCardRect.width;
+      const qrH = liveQrRect.height * H / liveCardRect.height;
       const modW = qrW / n;
       const modH = qrH / n;
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(qrX, qrY, qrW, qrH);
       ctx.fillStyle = '#000000';
       for (let r = 0; r < n; r++) {
         const y0 = qrY + r * modH;
@@ -995,7 +1021,12 @@
           if (matrix[r][c] === 1) {
             const x0 = qrX + c * modW;
             const x1 = qrX + (c + 1) * modW;
-            ctx.fillRect(x0, y0, x1 - x0 + 0.05, y1 - y0 + 0.05);
+            // Integer device pixels avoid seams between adjacent dark modules.
+            const px0 = Math.round(x0 * scale) / scale;
+            const py0 = Math.round(y0 * scale) / scale;
+            ctx.fillRect(px0, py0,
+              Math.round(x1 * scale) / scale - px0,
+              Math.round(y1 * scale) / scale - py0);
           }
         }
       }
@@ -1206,6 +1237,8 @@
       a.click();
       document.body.removeChild(a);
       setTimeout(() => URL.revokeObjectURL(url), 1500);
+    } catch (error) {
+      showStatus(error.message || 'تعذر تحميل الصورة. يرجى المحاولة مرة أخرى.');
     } finally {
       btn.disabled = false;
       btn.textContent = prevLabel;
@@ -1703,9 +1736,9 @@
     });
 
     qrInput.addEventListener('input', () => {
+      if (!renderQRInto(document.getElementById('qrWrap'), qrInput.value)) return;
       qrCustomUrl = true;
       cardData.qrUrl = qrInput.value;
-      renderQRInto(document.getElementById('qrWrap'), cardData.qrUrl);
       saveStateToStorage();
     });
   }
@@ -1715,10 +1748,10 @@
     const viewport = document.getElementById('cardViewport');
     if (!card || !viewport) return;
     viewport.style.width = '100%';
-    const vw = window.innerWidth;
-    const scale = Math.min(1, vw / 1024);
-    viewport.style.width = `${1024 * scale}px`;
-    viewport.style.height = `${717 * scale}px`;
+    const vw = document.documentElement.clientWidth;
+    const scale = Math.min(1, vw / CARD_WIDTH);
+    viewport.style.width = `${CARD_WIDTH * scale}px`;
+    viewport.style.height = `${CARD_HEIGHT * scale}px`;
     card.style.transform = scale < 1 ? `scale(${scale})` : 'none';
   }
 
