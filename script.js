@@ -35,6 +35,7 @@
   const STORAGE_KEY = 'yanbu_card_state_v1';
   const CARD_WIDTH = 1078;
   const CARD_HEIGHT = 755;
+  const QR_QUIET_ZONE = 4;
   const DEFAULT_FONT_NAME = 'YanbuCardFont';
   const DEFAULT_FONT_STACK =
     "'YanbuCardFont', 'YanbuCardLatin', 'Tahoma', 'Arial', sans-serif";
@@ -304,7 +305,7 @@
     }
   }
 
-  // --- GF(256) & Reed-Solomon Multi-Version QR Encoder (Versions 1..16, EC=Q) ---
+  // --- GF(256) & Reed-Solomon Multi-Version QR Encoder (Versions 1..40, EC=Q) ---
   const GF_EXP = new Uint8Array(512);
   const GF_LOG = new Uint8Array(256);
   (function initGF() {
@@ -371,7 +372,7 @@
     return (ver << 12) | rem;
   }
 
-  // ISO/IEC 18004 EC=Q specs for Versions 1..16
+  // ISO/IEC 18004 EC=Q specs for Versions 1..40
   // [ver, totalCW, ecPerBlk, g1Cnt, g1Data, g2Cnt, g2Data, alignCenters, remBits]
   const QR_Q_SPECS = [
     [1, 26, 13, 1, 13, 0, 0, [], 0],
@@ -390,6 +391,30 @@
     [14, 581, 20, 11, 16, 5, 17, [6, 26, 46, 66], 3],
     [15, 655, 30, 5, 24, 7, 25, [6, 26, 48, 70], 3],
     [16, 733, 24, 15, 19, 2, 20, [6, 26, 50, 74], 3],
+    [17, 815, 28, 1, 22, 15, 23, [6, 30, 54, 78], 3],
+    [18, 901, 28, 17, 22, 1, 23, [6, 30, 56, 82], 3],
+    [19, 991, 26, 17, 21, 4, 22, [6, 30, 58, 86], 3],
+    [20, 1085, 30, 15, 24, 5, 25, [6, 34, 62, 90], 3],
+    [21, 1156, 28, 17, 22, 6, 23, [6, 28, 50, 72, 94], 4],
+    [22, 1258, 30, 7, 24, 16, 25, [6, 26, 50, 74, 98], 4],
+    [23, 1364, 30, 11, 24, 14, 25, [6, 30, 54, 78, 102], 4],
+    [24, 1474, 30, 11, 24, 16, 25, [6, 28, 54, 80, 106], 4],
+    [25, 1588, 30, 7, 24, 22, 25, [6, 32, 58, 84, 110], 4],
+    [26, 1706, 28, 28, 22, 6, 23, [6, 30, 58, 86, 114], 4],
+    [27, 1828, 30, 8, 23, 26, 24, [6, 34, 62, 90, 118], 4],
+    [28, 1921, 30, 4, 24, 31, 25, [6, 26, 50, 74, 98, 122], 3],
+    [29, 2051, 30, 1, 23, 37, 24, [6, 30, 54, 78, 102, 126], 3],
+    [30, 2185, 30, 15, 24, 25, 25, [6, 26, 52, 78, 104, 130], 3],
+    [31, 2323, 30, 42, 24, 1, 25, [6, 30, 56, 82, 108, 134], 3],
+    [32, 2465, 30, 10, 24, 35, 25, [6, 34, 60, 86, 112, 138], 3],
+    [33, 2611, 30, 29, 24, 19, 25, [6, 30, 58, 86, 114, 142], 3],
+    [34, 2761, 30, 44, 24, 7, 25, [6, 34, 62, 90, 118, 146], 3],
+    [35, 2876, 30, 39, 24, 14, 25, [6, 30, 54, 78, 102, 126, 150], 0],
+    [36, 3034, 30, 46, 24, 10, 25, [6, 24, 50, 76, 102, 128, 154], 0],
+    [37, 3196, 30, 49, 24, 10, 25, [6, 28, 54, 80, 106, 132, 158], 0],
+    [38, 3362, 30, 48, 24, 14, 25, [6, 32, 58, 84, 110, 136, 162], 0],
+    [39, 3532, 30, 43, 24, 22, 25, [6, 26, 54, 82, 110, 138, 166], 0],
+    [40, 3706, 30, 34, 24, 34, 25, [6, 30, 58, 86, 114, 142, 170], 0],
   ];
 
   function encodeQR(text) {
@@ -668,29 +693,59 @@
     return bestMat;
   }
 
+  function normalizeQrUrl(value) {
+    // Pasted RTL text can carry invisible direction marks outside the URL.
+    const text = String(value || '')
+      .replace(/[\u200E\u200F\u202A-\u202E\u2066-\u2069\uFEFF]/g, '').trim();
+    if (!text) return null;
+    const hasScheme = /^(?:https?|mailto|tel|sms|geo):/i.test(text)
+      || (/^[a-z][a-z\d+.-]*:/i.test(text)
+        && !/^[^/?#]+:\d+(?:[/?#]|$)/.test(text));
+    const candidate = text.startsWith('//') ? `https:${text}`
+      : hasScheme ? text : `https://${text}`;
+    try {
+      const url = new URL(candidate);
+      if (!['http:', 'https:', 'mailto:', 'tel:', 'sms:', 'geo:'].includes(url.protocol)) return null;
+      if ((url.protocol === 'http:' || url.protocol === 'https:') && !url.hostname) return null;
+      return url.href;
+    } catch {
+      return null;
+    }
+  }
+
+  function setQrUrl(value, custom = qrCustomUrl) {
+    const url = normalizeQrUrl(value);
+    if (!url || !renderQRInto(document.getElementById('qrWrap'), url)) return false;
+    cardData.qrUrl = url;
+    qrCustomUrl = custom;
+    return true;
+  }
+
   function renderQRInto(container, text) {
     let matrix;
     try {
       matrix = encodeQR(text);
-      showStatus('');
-    } catch (error) {
-      showStatus(error.message);
+    } catch {
+      // Incomplete input must not replace the last usable QR or show an error while typing.
       return false;
     }
     currentQrMatrix = matrix;
     const n = matrix.length;
     const svgNS = 'http://www.w3.org/2000/svg';
     const svg = document.createElementNS(svgNS, 'svg');
-    svg.setAttribute('viewBox', `0 0 ${n} ${n}`);
-    svg.setAttribute('preserveAspectRatio', 'none');
+    const size = n + QR_QUIET_ZONE * 2;
+    svg.setAttribute('viewBox', `${-QR_QUIET_ZONE} ${-QR_QUIET_ZONE} ${size} ${size}`);
+    svg.setAttribute('preserveAspectRatio', 'xMidYMid meet');
     svg.setAttribute('shape-rendering', 'crispEdges');
     svg.setAttribute('aria-label', 'QR Code');
     svg.setAttribute('role', 'img');
 
     // Keep watermark artwork out of the light QR modules.
     const background = document.createElementNS(svgNS, 'rect');
-    background.setAttribute('width', n);
-    background.setAttribute('height', n);
+    background.setAttribute('x', -QR_QUIET_ZONE);
+    background.setAttribute('y', -QR_QUIET_ZONE);
+    background.setAttribute('width', size);
+    background.setAttribute('height', size);
     background.setAttribute('fill', '#ffffff');
     svg.appendChild(background);
 
@@ -751,8 +806,7 @@
     const subNo = cardData.rows[1].value.trim();
     const docNo = cardData.rows[2].value.trim();
     const nextUrl = `https://tujar.fsc.org.sa/document-verification?documentNumber=${encodeURIComponent(docNo)}&&subscriptionNumber=${encodeURIComponent(subNo)}`;
-    if (!renderQRInto(document.getElementById('qrWrap'), nextUrl)) return;
-    cardData.qrUrl = nextUrl;
+    if (!setQrUrl(nextUrl, false)) return;
     const qrInput = document.getElementById('qrUrlInput');
     if (qrInput) qrInput.value = cardData.qrUrl;
     saveStateToStorage();
@@ -790,7 +844,6 @@
     const titleEl = document.getElementById('cardTitle');
     const detailsEl = document.getElementById('detailsList');
     const disclaimerEl = document.getElementById('disclaimer');
-    const qrWrapEl = document.getElementById('qrWrap');
     const qrInput = document.getElementById('qrUrlInput');
 
     titleEl.dataset.field = 'title';
@@ -853,13 +906,10 @@
       disclaimerEl.appendChild(p);
     });
 
-    if (qrInput) qrInput.value = cardData.qrUrl;
-    if (!renderQRInto(qrWrapEl, cardData.qrUrl)) {
-      cardData.qrUrl = DEFAULT_DATA.qrUrl;
-      qrCustomUrl = false;
-      if (qrInput) qrInput.value = cardData.qrUrl;
-      renderQRInto(qrWrapEl, cardData.qrUrl);
+    if (!setQrUrl(cardData.qrUrl)) {
+      setQrUrl(DEFAULT_DATA.qrUrl, false);
     }
+    if (qrInput) qrInput.value = cardData.qrUrl;
     applyEditableState();
   }
 
@@ -1009,18 +1059,21 @@
       const qrY = (liveQrRect.top - liveCardRect.top) * H / liveCardRect.height;
       const qrW = liveQrRect.width * W / liveCardRect.width;
       const qrH = liveQrRect.height * H / liveCardRect.height;
-      const modW = qrW / n;
-      const modH = qrH / n;
+      // Match the SVG: square modules and a four-module quiet zone inside the same box.
+      const moduleSize = Math.min(qrW, qrH) / (n + QR_QUIET_ZONE * 2);
+      const codeSize = moduleSize * n;
+      const codeX = qrX + (qrW - codeSize) / 2;
+      const codeY = qrY + (qrH - codeSize) / 2;
       ctx.fillStyle = '#ffffff';
       ctx.fillRect(qrX, qrY, qrW, qrH);
       ctx.fillStyle = '#000000';
       for (let r = 0; r < n; r++) {
-        const y0 = qrY + r * modH;
-        const y1 = qrY + (r + 1) * modH;
+        const y0 = codeY + r * moduleSize;
+        const y1 = codeY + (r + 1) * moduleSize;
         for (let c = 0; c < n; c++) {
           if (matrix[r][c] === 1) {
-            const x0 = qrX + c * modW;
-            const x1 = qrX + (c + 1) * modW;
+            const x0 = codeX + c * moduleSize;
+            const x1 = codeX + (c + 1) * moduleSize;
             // Integer device pixels avoid seams between adjacent dark modules.
             const px0 = Math.round(x0 * scale) / scale;
             const py0 = Math.round(y0 * scale) / scale;
@@ -1736,10 +1789,12 @@
     });
 
     qrInput.addEventListener('input', () => {
-      if (!renderQRInto(document.getElementById('qrWrap'), qrInput.value)) return;
-      qrCustomUrl = true;
-      cardData.qrUrl = qrInput.value;
+      if (!setQrUrl(qrInput.value, true)) return;
       saveStateToStorage();
+    });
+    qrInput.addEventListener('blur', () => {
+      // Show the exact link that is encoded, including an automatically added scheme.
+      qrInput.value = cardData.qrUrl;
     });
   }
 
