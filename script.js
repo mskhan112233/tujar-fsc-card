@@ -36,6 +36,7 @@
   const CARD_WIDTH = 1078;
   const CARD_HEIGHT = 755;
   const QR_QUIET_ZONE = 4;
+  const CUSTOM_QR_QUIET_ZONE = 2;
   const DEFAULT_FONT_NAME = 'YanbuCardFont';
   const DEFAULT_FONT_STACK =
     "'YanbuCardFont', 'YanbuCardLatin', 'Tahoma', 'Arial', sans-serif";
@@ -713,15 +714,22 @@
     }
   }
 
+  function getQrQuietZone(isCustom = qrCustomUrl) {
+    return isCustom ? CUSTOM_QR_QUIET_ZONE : QR_QUIET_ZONE;
+  }
+
   function setQrUrl(value, custom = qrCustomUrl) {
     const url = normalizeQrUrl(value);
-    if (!url || !renderQRInto(document.getElementById('qrWrap'), url)) return false;
+    const wrap = document.getElementById('qrWrap');
+    const quietZone = getQrQuietZone(custom);
+    if (!url || !renderQRInto(wrap, url, quietZone)) return false;
+    wrap.classList.toggle('qr-wrap--custom', Boolean(custom));
     cardData.qrUrl = url;
     qrCustomUrl = custom;
     return true;
   }
 
-  function renderQRInto(container, text) {
+  function renderQRInto(container, text, quietZone = QR_QUIET_ZONE) {
     let matrix;
     try {
       matrix = encodeQR(text);
@@ -733,8 +741,8 @@
     const n = matrix.length;
     const svgNS = 'http://www.w3.org/2000/svg';
     const svg = document.createElementNS(svgNS, 'svg');
-    const size = n + QR_QUIET_ZONE * 2;
-    svg.setAttribute('viewBox', `${-QR_QUIET_ZONE} ${-QR_QUIET_ZONE} ${size} ${size}`);
+    const size = n + quietZone * 2;
+    svg.setAttribute('viewBox', `${-quietZone} ${-quietZone} ${size} ${size}`);
     svg.setAttribute('preserveAspectRatio', 'xMidYMid meet');
     svg.setAttribute('shape-rendering', 'crispEdges');
     svg.setAttribute('aria-label', 'QR Code');
@@ -742,8 +750,8 @@
 
     // Keep watermark artwork out of the light QR modules.
     const background = document.createElementNS(svgNS, 'rect');
-    background.setAttribute('x', -QR_QUIET_ZONE);
-    background.setAttribute('y', -QR_QUIET_ZONE);
+    background.setAttribute('x', -quietZone);
+    background.setAttribute('y', -quietZone);
     background.setAttribute('width', size);
     background.setAttribute('height', size);
     background.setAttribute('fill', '#ffffff');
@@ -1059,8 +1067,9 @@
       const qrY = (liveQrRect.top - liveCardRect.top) * H / liveCardRect.height;
       const qrW = liveQrRect.width * W / liveCardRect.width;
       const qrH = liveQrRect.height * H / liveCardRect.height;
-      // Match the SVG: square modules and a four-module quiet zone inside the same box.
-      const moduleSize = Math.min(qrW, qrH) / (n + QR_QUIET_ZONE * 2);
+      // Match the SVG: square modules and quiet zone inside the live QR box.
+      const quietZone = getQrQuietZone();
+      const moduleSize = Math.min(qrW, qrH) / (n + quietZone * 2);
       const codeSize = moduleSize * n;
       const codeX = qrX + (qrW - codeSize) / 2;
       const codeY = qrY + (qrH - codeSize) / 2;

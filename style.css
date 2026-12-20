@@ -119,6 +119,13 @@ body {
   background: #ffffff;
 }
 
+.qr-wrap--custom {
+  left: 16px;
+  top: 110px;
+  width: 344px;
+  height: 344px;
+}
+
 .qr-wrap svg,
 .qr-wrap canvas {
   display: block;
